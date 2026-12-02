@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自転1回と1日</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1020; color: #f2f4f8; overflow: hidden;
+    font-family: "UD デジタル 教科書体 NK-R", "UD デジタル 教科書体 NK", "BIZ UDPGothic", "Yu Gothic", "Hiragino Sans", sans-serif; }
+  #wrap { display: flex; flex-direction: column; height: 100%; }
+  #top { display: flex; align-items: baseline; gap: 2vw; padding: 1.2vh 2vw 0.4vh; flex-wrap: wrap; }
+  #title { font-size: 4.2vh; font-weight: bold; }
+  #sub { font-size: 2.6vh; color: #ffd76a; }
+  canvas { flex: 1; width: 100%; min-height: 0; display: block; }
+  #bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8vw; padding: 1vh 2vw 1.4vh; background: #121a30; }
+  button { font: inherit; font-size: 2.4vh; color: #f2f4f8; background: #24314f; border: 0.3vh solid #3d4f7a;
+    border-radius: 1vh; padding: 0.5vh 1.2vw; cursor: pointer; }
+  button.on { background: #ffd76a; color: #1a1a1a; border-color: #ffd76a; }
+  .sp { width: 1.2vw; }
+  .lb { font-size: 2.2vh; color: #9fb0cc; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="top"><div id="title">自転1回と1日</div><div id="sub"></div></div>
+  <canvas id="cv"></canvas>
+  <div id="bar">
+    <button id="play">再生</button><button id="step">次へ</button><button id="reset">最初</button>
+    <span class="sp"></span>
+    <button class="spd" data-k="0.3">おそい</button><button class="spd on" data-k="1">ふつう</button><button class="spd" data-k="3">はやい</button>
+    <span class="sp"></span>
+    <button id="auto" class="on">区切りで止まる</button>
+    <span class="sp"></span>
+    <span class="lb">公転1周</span>
+    <button class="yr on" data-n="3">3日</button><button class="yr" data-n="6">6日</button><button class="yr" data-n="12">12日</button><button class="yr" data-n="365.2422">365日</button>
+    <span class="sp"></span>
+    <button id="back" style="display:none">← ポータル</button>
+  </div>
+</div>
+<script>
+'use strict';
+// 中3「地球と宇宙」提示用。地球を北極の上から見た図。
+// t は「日」（正午から次の正午までを1日＝24時間）。公転1周を N 日とすると、その間に自転は N+1 回。
+// 自転1回 = 24時間 × N/(N+1)。N = 365.2422 で 23時間56分4秒。
+// 確認用の引数: ?n=公転の日数&t=日&stop=1
+const cv = document.getElementById('cv'), g = cv.getContext('2d');
+const TAU = Math.PI * 2;
+const C = { sun: '#ffb020', earth: '#3f8cff', night: '#14254d', line: '#4a5a80', text: '#f2f4f8', dim: '#9fb0cc', hi: '#ffd76a', red: '#ff6b5a', star: '#7fd0ff' };
+const FF = getComputedStyle(document.body).fontFamily;
+const $ = id => document.getElementById(id);
+const EPS = 1e-9;
+
+let W = 0, H = 0, U = 1, side = true;
+let N = 3, t = 0, playing = false, speed = 1, last = 0, autoStop = true;
+let stamps = [];                 // {type:'rot'|'noon', k, th}
+const DAY_PER_SEC = 0.11;        // 「ふつう」で1日が約9秒
+
+function fit() {
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  cv.width = r.width * d; cv.height = r.height * d; g.setTransform(d, 0, 0, d, 0, 0);
+  W = r.width; H = r.height; side = W > H * 1.25;
+  U = (side ? Math.min(W * 0.58, H) : Math.min(W, H * 0.62)) / 100;
+}
+function text(s, x, y, size, col, align) {
+  g.font = `${size * U}px ${FF}`; g.fillStyle = col || C.text; g.textAlign = align || 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y);
+}
+function disc(x, y, r, col) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = col; g.fill(); }
+function arrow(x, y, a, len, col, w, dash) {      // a は数学の向き（反時計回りが正）
+  const dx = Math.cos(a), dy = -Math.sin(a), x2 = x + dx * len, y2 = y + dy * len, h = 2.2 * U;
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w * U; g.setLineDash(dash ? [1.2 * U, 1.2 * U] : []);
+  g.beginPath(); g.moveTo(x, y); g.lineTo(x2 - dx * h * 0.6, y2 - dy * h * 0.6); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - dx * h - dy * h * 0.5, y2 - dy * h + dx * h * 0.5); g.lineTo(x2 - dx * h + dy * h * 0.5, y2 - dy * h - dx * h * 0.5); g.closePath(); g.fill();
+}
+const thetaAt = tt => TAU * tt / N;                       // 公転の角
+const phiAt = tt => Math.PI + TAU * tt * (N + 1) / N;      // 人の向き（地球の中心から外へ）
+const rotPeriod = () => N / (N + 1);                       // 自転1回（日）
+
+function hms(sec, withSec) {
+  sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  let o = ''; if (h) o += h + '時間'; if (m || (withSec && s && h)) o += m + '分'; if (withSec && s) o += s + '秒';
+  return o || '0分';
+}
+function nextEvent(from) {       // from より後の最初の区切り
+  const p = rotPeriod();
+  const a = (Math.floor(from / p + EPS) + 1) * p, b = Math.floor(from + EPS) + 1;
+  return Math.min(a, b, N);
+}
+function stampAt(tt) {
+  const p = rotPeriod(), kr = Math.round(tt / p), kn = Math.round(tt);
+  if (Math.abs(kr * p - tt) < 1e-6) stamps.push({ type: 'rot', k: kr, th: thetaAt(tt) });
+  if (Math.abs(kn - tt) < 1e-6) stamps.push({ type: 'noon', k: kn, th: thetaAt(tt) });
+}
+function rebuild() {             // t までの区切りを積み直す
+  stamps = [{ type: 'noon', k: 0, th: 0 }];
+  let e = nextEvent(0), guard = 0;
+  while (e <= t + EPS && guard++ < 2000) { stampAt(e); if (e >= N - EPS) break; e = nextEvent(e); }
+}
+function setPlaying(v) { playing = v; $('play').textContent = v ? '停止' : '再生'; last = 0; }
+function resetAll() { t = 0; rebuild(); setPlaying(false); }
+
+function advance(dt) {
+  if (t >= N - EPS) { setPlaying(false); return; }
+  let target = t + dt;
+  const e = nextEvent(t);
+  if (target >= e - EPS) {
+    t = e; stampAt(e);
+    if (autoStop || e >= N - EPS) setPlaying(false);
+  } else t = target;
+}
+
+function drawEarth(x, y, th, ph, ghost, col) {
+  const R = 6.2 * U, sunDir = th + Math.PI;
+  if (ghost) {
+    g.strokeStyle = col; g.lineWidth = 0.35 * U; g.setLineDash([1 * U, 0.8 * U]); g.beginPath(); g.arc(x, y, R, 0, TAU); g.stroke(); g.setLineDash([]);
+    arrow(x + Math.cos(ph) * R, y - Math.sin(ph) * R, ph, 4.2 * U, col, 0.5);
+    return;
+  }
+  disc(x, y, R, C.night);
+  g.beginPath(); g.moveTo(x, y); g.arc(x, y, R, -sunDir - Math.PI / 2, -sunDir + Math.PI / 2); g.closePath(); g.fillStyle = C.earth; g.fill();
+  g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 0.25 * U;      // 自転が見えるように経線を2本
+  for (let i = 0; i < 2; i++) { const a = ph + i * Math.PI / 2; g.beginPath(); g.moveTo(x - Math.cos(a) * R, y + Math.sin(a) * R); g.lineTo(x + Math.cos(a) * R, y - Math.sin(a) * R); g.stroke(); }
+  g.strokeStyle = '#dfe8ff'; g.lineWidth = 0.3 * U; g.beginPath(); g.arc(x, y, R, 0, TAU); g.stroke();
+}
+
+function draw() {
+  g.clearRect(0, 0, W, H);
+  const cx = side ? W * 0.31 : W / 2, cy = side ? H * 0.5 : H * 0.29, OR = 28 * U, ER = 6.2 * U;
+  const th = thetaAt(t), ph = phiAt(t), ex = cx + Math.cos(th) * OR, ey = cy - Math.sin(th) * OR;
+  const p = rotPeriod(), rots = t / p, kRot = Math.floor(rots + 1e-6), days = Math.floor(t + 1e-6);
+  const waiting = kRot > days && t < N - EPS;                // 自転は終わったが太陽がまだ正面にない
+  const atNoon = Math.abs(t - Math.round(t)) < 1e-6, atRot = Math.abs(rots - Math.round(rots)) < 1e-6 && t > EPS;
+
+  // 軌道と太陽
+  g.strokeStyle = C.line; g.lineWidth = 0.3 * U; g.beginPath(); g.arc(cx, cy, OR, 0, TAU); g.stroke();
+  disc(cx, cy, 5 * U, C.sun); text('太陽', cx, cy, 2.6, '#3a2500');
+  // 公転の向き
+  const aa = 0.5; arrow(cx + Math.cos(aa) * (OR + 9.5 * U), cy - Math.sin(aa) * (OR + 9.5 * U), aa + Math.PI / 2, 6 * U, C.dim, 0.4);
+  text('公転', cx + Math.cos(aa) * (OR + 13.5 * U), cy - Math.sin(aa) * (OR + 13.5 * U), 2.4, C.dim);
+
+  // 区切りのあと（うすい地球）
+  const many = N > 3.5;
+  let show = stamps;
+  if (many) { const lr = [...stamps].reverse().find(s => s.type === 'rot'), ln = [...stamps].reverse().find(s => s.type === 'noon'); show = [lr, ln].filter(Boolean); }
+  for (const s of show) {
+    const sx = cx + Math.cos(s.th) * OR, sy = cy - Math.sin(s.th) * OR;
+    const col = s.type === 'rot' ? C.star : C.hi;
+    if (Math.hypot(sx - ex, sy - ey) > 0.5 * U) drawEarth(sx, sy, s.th, s.type === 'rot' ? Math.PI : s.th + Math.PI, true, col);
+    if (N < 20) {
+      const lab = s.type === 'rot' ? `自転${s.k}回` : (s.k === 0 ? 'スタート' : `${s.k}日`);
+      const home = Math.abs(Math.sin(s.th)) < 1e-6 && Math.cos(s.th) > 0;      // スタートと同じ場所
+      if (home && s.k === 0) { if (t < N - EPS) text(lab, sx + 11 * U, sy, 2.5, col); }
+      else if (home) text(lab, sx, sy + (s.type === 'rot' ? 9.5 : -9.5) * U, 2.5, col);
+      else text(lab, sx, sy + (Math.sin(s.th) > -1e-6 ? -9.5 : 9.5) * U, 2.5, col);
+    }
+  }
+
+  // いまの地球
+  g.strokeStyle = 'rgba(255,215,106,0.55)'; g.lineWidth = 0.3 * U; g.setLineDash([0.8 * U, 0.8 * U]);
+  g.beginPath(); g.moveTo(ex, ey); g.lineTo(cx, cy); g.stroke(); g.setLineDash([]);
+  drawEarth(ex, ey, th, ph, false);
+  arrow(ex, ey, Math.PI, 15 * U, C.star, 0.35, true);                         // 遠くの星の方向（いつも同じ向き）
+  text('★', ex - 16.6 * U, ey, 2.8, C.star);
+  if (waiting || (atRot && !atNoon)) {                                        // 太陽の正面までの残り
+    const rem = ((th + Math.PI - ph) % TAU + TAU) % TAU;
+    g.strokeStyle = C.red; g.lineWidth = 0.6 * U; g.beginPath(); g.arc(ex, ey, 9 * U, -ph, -(ph + rem), true); g.stroke();
+    const mid = ph + rem / 2;
+    if (rem > 0.12) text(`あと${Math.round(rem * 360 / TAU)}°`, ex + Math.cos(mid) * 13.5 * U, ey - Math.sin(mid) * 13.5 * U, 2.6, C.red);
+  }
+  arrow(ex + Math.cos(ph) * ER, ey - Math.sin(ph) * ER, ph, 5.5 * U, C.red, 0.6);   // 人の真上の向き
+  disc(ex + Math.cos(ph) * ER, ey - Math.sin(ph) * ER, 1.1 * U, C.red);
+
+  // 右（または下）の説明
+  let x0 = side ? W * 0.62 : W * 0.05, y = side ? H * 0.07 : H * 0.575;
+  const L = (s, size, col, gap) => { text(s, x0, y, size, col, 'left'); y += (gap || size * 1.55) * U; };
+  const k = side ? 1 : 1.12;
+  const hrs = t * 24, hh = Math.floor(hrs + 1e-6), mm = Math.floor((hrs - hh) * 60 + 1e-6);
+  L(`${Math.floor(hh / 24)}日 ${hh % 24}時間 ${String(mm).padStart(2, '0')}分`, 4.6 * k, C.text, 8 * k);
+  L(`自転　${rots.toFixed(2)} 回`, 3.6 * k, C.star);
+  L(`太陽が正面に来た回数　${days} 回`, 3.6 * k, C.hi, 7 * k);
+  let msg, mc = C.text;
+  if (t < EPS) msg = ['スタートは正午。', '赤い矢印の人の正面に太陽がある。'];
+  else if (t >= N - EPS) { msg = [`公転1周＝${Math.round(N)}日。`, `その間に自転は ${Math.round(N) + 1} 回。`]; mc = C.hi; }
+  else if (atNoon) { msg = ['太陽がまた正面に来た。', `ここまでが1日（24時間）。`]; mc = C.hi; }
+  else if (atRot) { msg = [`自転${kRot}回おわり（矢印が★と同じ向き）。`, 'でも太陽はまだ正面にない。']; mc = C.star; }
+  else if (waiting) { msg = ['太陽が正面に来るまで、', 'もう少し回る。']; mc = C.red; }
+  else msg = ['自転している。', ''];
+  for (const m of msg) L(m, 3.1 * k, mc);
+  y += 2.5 * k * U;
+  const diff = 86400 / (N + 1);
+  L(`自転1回　　　　${hms(86400 * p, true)}`, 3.3 * k, C.star);
+  L(`1日（正午〜正午）　24時間`, 3.3 * k, C.hi);
+  L(`差　　　　　　　${hms(diff, true)}`, 3.3 * k, C.red, 7 * k);
+  if (N < 300) { L('実際は公転1周365日で自転366回。', 2.6 * k, C.dim); L('自転1回は23時間56分4秒。', 2.6 * k, C.dim); }
+  else { L('1日に公転で進むのは約1°。', 2.6 * k, C.dim); L('そのぶん約4分よけいに回る。', 2.6 * k, C.dim); }
+  // 凡例
+  if (side) {
+    y = H * 0.93; g.textBaseline = 'middle';
+    text('赤い矢印＝人の真上の向き　　★＝遠くの星の方向（いつも同じ）', x0, y, 2.2, C.dim, 'left');
+  }
+  $('sub').textContent = `公転1周が ${Math.round(N)} 日だったら`;
+}
+
+function frame(ts) {
+  if (playing) { if (last) advance(Math.min(0.1, (ts - last) / 1000) * DAY_PER_SEC * speed); last = ts; }
+  draw(); requestAnimationFrame(frame);
+}
+
+$('play').onclick = () => { if (t >= N - EPS) { t = 0; rebuild(); } setPlaying(!playing); };
+$('step').onclick = () => { if (t >= N - EPS) return; const e = nextEvent(t); t = e; stampAt(e); setPlaying(false); };
+$('reset').onclick = resetAll;
+$('auto').onclick = () => { autoStop = !autoStop; $('auto').classList.toggle('on', autoStop); };
+document.querySelectorAll('.spd').forEach(b => b.onclick = () => { speed = +b.dataset.k; document.querySelectorAll('.spd').forEach(o => o.classList.toggle('on', o === b)); });
+function setN(n) {
+  N = n; document.querySelectorAll('.yr').forEach(o => o.classList.toggle('on', Math.abs(+o.dataset.n - n) < 1e-6));
+  autoStop = N < 20; $('auto').classList.toggle('on', autoStop); resetAll();
+}
+document.querySelectorAll('.yr').forEach(b => b.onclick = () => setN(+b.dataset.n));
+addEventListener('keydown', e => {
+  if (e.key === ' ') { e.preventDefault(); $('play').onclick(); }
+  else if (e.key === 'ArrowRight') $('step').onclick();
+  else if (e.key === 'Home') resetAll();
+});
+addEventListener('resize', fit);
+if (location.protocol.startsWith('http')) { $('back').style.display = ''; $('back').onclick = () => { location.href = '../index.html'; }; }
+
+const q = new URLSearchParams(location.search);
+fit(); setN(q.has('n') ? +q.get('n') : 3);
+if (q.has('t')) { t = Math.min(N, Math.max(0, +q.get('t'))); rebuild(); }
+if (!q.has('stop') && q.has('t')) setPlaying(true);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

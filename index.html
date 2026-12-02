@@ -277,6 +277,7 @@
     {key:'quizbattle', label:'あてっこ対戦', icon:'🃏', cls:'ic-quiz', href:'quizbattle/index.html',  cat:'other'},  // 全教科105題材の対面カードバトル（2026-09-02 掲載・実体は rika2/apps/quizbattle/dist）
     {key:'testprep', label:'テスト対策', icon:'📝', cls:'ic-test', href:'test-taisaku/index.html', cat:'gachi'},  // 2026-11-12 掲載。定期テスト対策（固定テスト・ランダムテスト）。実体は C:/dev/_lib/teiki-test/2026-11/gen_quiz.py
     {key:'tentaiugoki', label:'天体の動き', icon:'🪐', cls:'ic-test', href:'tentai-ugoki/index.html', cat:'gachi'},  // 2026-11-27 掲載。中3 天体の動くスライド15場面（授業の提示用）。実体は C:/dev/tentai-slides/index.html
+    {key:'jiten1nichi', label:'自転1回と1日', icon:'🌍', cls:'ic-test', href:'jiten-1nichi/index.html', cat:'gachi'},  // 2026-12-02 掲載。中3 天体。公転1周を3日にして、自転1回（23時間56分）と1日（24時間）のずれを見る（授業の提示用）。実体は C:/dev/tentai-slides/jiten-1nichi/index.html
     {key:'data',  label:'データ',          icon:'💾', cls:'ic-data',  action:'data',                  cat:'tool'},
   ];
 
@@ -538,6 +539,11 @@
   // ★運用ルール: ポータルやゲームを更新して生徒に配信したら、必ず UPDATES の
   //   先頭に1件追加すること（date=配信日 / title / body=やさしい言葉の箇条書き）。
   var UPDATES = [
+    { date:'2026-12-02', title:'自転1回と1日のちがいが見られる（中3 理科）', body:[
+      '「<b>ガチ（テスト対策）</b>」の枠に、<b>自転1回と1日</b>を置いた。地球の自転1回は24時間ではなく<b>23時間56分</b>。そのわけを動く図で見るところ。',
+      'もし公転1周が<b>3日</b>だったら、で動かす。自転が1回おわっても、太陽はまだ正面に来ない。',
+      '下のボタンで公転1周を<b>6日・12日・365日</b>に変えられる。'
+    ] },
     { date:'2026-11-27', title:'天体の動きが見られる（中3 理科）', body:[
       '「<b>ガチ（テスト対策）</b>」の枠に、<b>天体の動き</b>を置いた。地球・月・金星・星・太陽の動きを、動く図で見るところ。',
       '場面は15個。地球の自転と公転、天球の太陽と星、季節の星座、月の満ち欠け、金星、日食と月食など。',
