@@ -278,6 +278,7 @@
     {key:'testprep', label:'テスト対策', icon:'📝', cls:'ic-test', href:'test-taisaku/index.html', cat:'gachi'},  // 2026-11-12 掲載。定期テスト対策（固定テスト・ランダムテスト）。実体は C:/dev/_lib/teiki-test/2026-11/gen_quiz.py
     {key:'tentaiugoki', label:'天体の動き', icon:'🪐', cls:'ic-test', href:'tentai-ugoki/index.html', cat:'gachi'},  // 2026-11-27 掲載。中3 天体の動くスライド15場面（授業の提示用）。実体は C:/dev/tentai-slides/index.html
     {key:'jiten1nichi', label:'自転1回と1日', icon:'🌍', cls:'ic-test', href:'jiten-1nichi/index.html', cat:'gachi'},  // 2026-12-02 掲載。中3 天体。公転1周を3日にして、自転1回（23時間56分）と1日（24時間）のずれを見る（授業の提示用）。実体は C:/dev/tentai-slides/jiten-1nichi/index.html
+    {key:'kairoenshu', label:'回路演習', icon:'🔋', cls:'ic-test', href:'kairo-enshu/index.html', cat:'gachi'},  // 2026-12-04 掲載。中2 電流。オームの法則の計算（直列・並列・グラフ）10問100点。問題はその場で作る。実体は C:/dev/_lib/teiki-test/kairo/index.html
     {key:'data',  label:'データ',          icon:'💾', cls:'ic-data',  action:'data',                  cat:'tool'},
   ];
 
@@ -539,6 +540,11 @@
   // ★運用ルール: ポータルやゲームを更新して生徒に配信したら、必ず UPDATES の
   //   先頭に1件追加すること（date=配信日 / title / body=やさしい言葉の箇条書き）。
   var UPDATES = [
+    { date:'2026-12-04', title:'回路演習ができた（中2 理科・オームの法則）', body:[
+      '「<b>ガチ（テスト対策）</b>」の枠に、<b>回路演習</b>を置いた。直列回路・並列回路・グラフの計算を解くところ。',
+      '<b>10問で100点</b>。答えは数を打ちこむ。答えたら、解き方と確かめの図が出る。',
+      '問題の数字は毎回変わる。最高点が残る。'
+    ] },
     { date:'2026-12-02', title:'自転1回と1日のちがいが見られる（中3 理科）', body:[
       '「<b>ガチ（テスト対策）</b>」の枠に、<b>自転1回と1日</b>を置いた。地球の自転1回は24時間ではなく<b>23時間56分</b>。そのわけを動く図で見るところ。',
       'もし公転1周が<b>3日</b>だったら、で動かす。自転が1回おわっても、太陽はまだ正面に来ない。',
