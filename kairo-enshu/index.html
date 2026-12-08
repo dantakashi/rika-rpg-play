@@ -54,15 +54,58 @@ body.athome header .stat, body.athome .bar, body.athome #quit{ display:none; }
 .miss b{ color:var(--ok); } .miss s{ color:var(--ng); text-decoration:none; }
 details{ font-size:17px; } summary{ cursor:pointer; color:var(--blue); font-weight:bold; }
 .miss svg{ width:100%; max-width:480px; height:auto; }
-@media (max-width:900px){ .wrap{ grid-template-columns:1fr; } .wrap .figc{ order:-1; } body{ font-size:18px; } .hero h1{ font-size:34px; } }
+/* ---- 演出 ---- */
+#fx{ position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:20; }
+#flash{ position:fixed; inset:0; pointer-events:none; z-index:19; background:radial-gradient(circle at 50% 45%,rgba(255,236,150,.85),rgba(255,196,0,0) 70%); opacity:0; }
+#flash.go{ animation:flash .45s ease-out; }
+@keyframes flash{ 0%{opacity:.9} 100%{opacity:0} }
+header{ transition:background .4s; }
+body.c3 header{ background:linear-gradient(90deg,#1e5a8c,#0d8a8a); }
+body.c5 header{ background:linear-gradient(90deg,#b8560a,#e9a31c,#b8560a); background-size:200% 100%; animation:hot 2s linear infinite; }
+@keyframes hot{ to{ background-position:200% 0; } }
+.lamps{ display:inline-flex; gap:5px; vertical-align:middle; margin-right:14px; }
+.lamps i{ width:13px; height:13px; border-radius:50%; background:rgba(255,255,255,.22); }
+.lamps i.ok{ background:#ffd84a; box-shadow:0 0 8px 2px rgba(255,216,74,.9); }
+.lamps i.ng{ background:#5b6b7a; }
+.lamps i.now{ outline:2px solid #fff; }
+.cmb{ display:inline-block; margin-left:12px; padding:0 12px; border-radius:999px; background:#ffd84a; color:#3a2a00; font-weight:bold; }
+.bump{ display:inline-block; animation:bump .5s cubic-bezier(.2,2.4,.4,1); }
+@keyframes bump{ 0%{transform:scale(1.9)} 100%{transform:scale(1)} }
+.judge{ position:relative; }
+.judge.ok{ animation:pop .45s cubic-bezier(.2,2.2,.4,1); font-size:28px; }
+@keyframes pop{ 0%{transform:scale(.6);opacity:0} 100%{transform:scale(1);opacity:1} }
+.judge .combo{ margin-left:14px; color:#9a6a00; font-size:24px; }
+.judge .plus{ position:absolute; right:18px; top:6px; color:#c98a00; font-size:30px; animation:plus .9s ease-out forwards; }
+@keyframes plus{ 0%{transform:translateY(14px);opacity:0} 25%{opacity:1} 100%{transform:translateY(-34px);opacity:0} }
+.shake{ animation:shake .35s; }
+@keyframes shake{ 20%{transform:translateX(-7px)} 40%{transform:translateX(7px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(4px)} }
+.figc{ transition:box-shadow .4s, border-color .4s; }
+.figc.on{ border-color:#ffc400; box-shadow:0 0 0 3px #ffc400, 0 0 30px rgba(255,196,0,.55); }
+.flow{ stroke:#ffc400; stroke-width:10; stroke-linecap:round; stroke-dasharray:1 27; animation:flow .5s linear infinite; }
+@keyframes flow{ to{ stroke-dashoffset:-28; } }
+.modes{ display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.mode{ display:grid; gap:10px; justify-items:start; }
+.mode h2{ margin:0; font-size:26px; color:var(--navy); }
+.mode h2 small{ font-size:16px; font-weight:normal; color:var(--sub); margin-left:10px; }
+.mode .btn.amber{ padding:10px 40px; }
+.rank{ float:right; font-size:120px; line-height:1; font-weight:bold; color:#c98a00; opacity:0; text-shadow:0 3px 0 #fff, 0 0 24px rgba(255,196,0,.7); }
+.rank.go{ animation:stamp .5s cubic-bezier(.2,1.8,.4,1) forwards; }
+.rank small{ display:block; font-size:18px; text-align:center; letter-spacing:.1em; }
+@keyframes stamp{ 0%{transform:scale(3) rotate(-18deg);opacity:0} 100%{transform:scale(1) rotate(-6deg);opacity:1} }
+.hbtn.off{ opacity:.5; text-decoration:line-through; }
+@media (prefers-reduced-motion:reduce){ .flow,.bump,.judge.ok,.judge .plus,.shake,.rank.go,#flash.go,body.c5 header{ animation:none; } .judge .plus{ display:none; } .rank.go{ opacity:1; } }
+@media (max-width:900px){ .modes{ grid-template-columns:1fr; } .lamps i{ width:9px; height:9px; } .rank{ font-size:84px; }
+  .wrap{ grid-template-columns:1fr; } .wrap .figc{ order:-1; } body{ font-size:18px; } .hero h1{ font-size:34px; } }
 </style>
 </head>
 <body class="athome">
 <header>
   <div class="ttl">回路演習</div>
   <div class="stat" id="stat"></div>
+  <button class="hbtn" id="snd">音</button>
   <button class="hbtn" id="quit">中断</button>
 </header>
+<div id="flash"></div>
 <div class="bar"><i id="bar"></i></div>
 <main id="main"></main>
 <script>
@@ -72,19 +115,21 @@ const $ = s => document.querySelector(s);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const num = x => String(Math.round(x * 1e6) / 1e6);
 function load(){ try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-function save(o){ try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
+function save(o){ try { localStorage.setItem(KEY, JSON.stringify(Object.assign(load(), o))); } catch (e) {} }
 
 /* ---- 回路の値（電圧は V、抵抗は Ω、電流は mA の整数でもつ） ---- */
 const RULES = { s:[['ohm','Va','Ra','I'],['ohm','Vb','Rb','I'],['sum','E','Va','Vb']],
                 p:[['ohm','E','Ra','Ia'],['ohm','E','Rb','Ib'],['sum','It','Ia','Ib']],
                 o:[['ohm','E','Ra','I']] };
-const NAME = { s:{Va:'a の電圧',Vb:'b の電圧',E:'電源の電圧',I:'電流',Ra:'a の抵抗',Rb:'b の抵抗'},
-               p:{E:'電源の電圧',Ia:'a の電流',Ib:'b の電流',It:'全体の電流',Ra:'a の抵抗',Rb:'b の抵抗'},
+/* フル（合成抵抗あり）で足す規則。基本の規則のあとに試す */
+const RULESF = { s:RULES.s.concat([['sum','Rt','Ra','Rb'],['ohm','E','Rt','I']]), p:RULES.p.concat([['ohm','E','Rt','It']]), o:RULES.o };
+const NAME = { s:{Va:'a の電圧',Vb:'b の電圧',E:'電源の電圧',I:'電流',Ra:'a の抵抗',Rb:'b の抵抗',Rt:'合成抵抗'},
+               p:{E:'電源の電圧',Ia:'a の電流',Ib:'b の電流',It:'全体の電流',Ra:'a の抵抗',Rb:'b の抵抗',Rt:'合成抵抗'},
                o:{E:'電圧',I:'電流',Ra:'抵抗'} };
 const kindOf = v => v[0] === 'R' ? 'R' : (v[0] === 'I' ? 'I' : 'V');
 function circuit(kind, Ra, Rb, x){
-  if (kind === 's') return { kind, Ra, Rb, I:x, Va:Ra * x / 1000, Vb:Rb * x / 1000, E:(Ra + Rb) * x / 1000 };
-  if (kind === 'p') return { kind, Ra, Rb, E:x, Ia:x * 1000 / Ra, Ib:x * 1000 / Rb, It:x * 1000 / Ra + x * 1000 / Rb };
+  if (kind === 's') return { kind, Ra, Rb, I:x, Va:Ra * x / 1000, Vb:Rb * x / 1000, E:(Ra + Rb) * x / 1000, Rt:Ra + Rb };
+  if (kind === 'p') return { kind, Ra, Rb, E:x, Ia:x * 1000 / Ra, Ib:x * 1000 / Rb, It:x * 1000 / Ra + x * 1000 / Rb, Rt:Ra * Rb / (Ra + Rb) };
   return { kind, Ra, I:x, E:Ra * x / 1000 };
 }
 function pickS(){
@@ -104,17 +149,18 @@ function pickP(){
     if (Ra !== Rb && lo % 50 === 0 && hi % 50 === 0 && hi <= 3000 && hi <= lo * 6 && (c.It % 100 === 0 || c.It < 1000)) return c;
   }
 }
+function pickPR(){ for (;;) { const c = pickP(); if (c.Rt % 1 === 0 && c.Rt !== c.E) return c; } }   // 合成抵抗が整数・電源と同じ数にしない
 function swapAB(c){
   const m = {Ra:'Rb',Rb:'Ra',Va:'Vb',Vb:'Va',Ia:'Ib',Ib:'Ia'}, o = {};
   for (const k in c) o[m[k] || k] = c[k];
   return [o, v => m[v] || v];
 }
 /* 全体の抵抗を使わず、1手ずつ求める。求めた順の手順を返す */
-function solve(kind, given, ask){
+function solve(kind, given, ask, full){
   const known = new Set(given), how = {};
   for (let again = true; again && !known.has(ask);) {
     again = false;
-    for (const r of RULES[kind]) {
+    for (const r of (full ? RULESF : RULES)[kind]) {
       const miss = r.slice(1).filter(v => !known.has(v));
       if (miss.length === 1) { how[miss[0]] = r; known.add(miss[0]); again = true; }
     }
@@ -134,16 +180,19 @@ function steps(q){
   if (cu === 'mA') given.filter(v => kindOf(v) === 'I').forEach(v => out.push(`${c[v]} mA ＝ ${num(c[v] / 1000)} A`));
   const A = v => kindOf(v) === 'I' ? num(c[v] / 1000) + ' A' : val(c, v);
   let saidP = false; const got = new Set(given);
-  for (const [v, r] of solve(k, given, ask)) {
+  for (const [v, r] of solve(k, given, ask, q.rt)) {
     let note = '';
     if (r[0] === 'ohm') {
       const [V, R, I] = r.slice(1);
       if (k === 's' && v !== 'I' && !given.includes('I')) note = '直列回路の電流はどこも同じ。';
-      if (k === 'p' && v !== 'E' && !saidP) { note = `並列回路では、a にも b にも ${A('E')} が加わる。`; saidP = true; }
+      if (R === 'Rt' && v === 'Rt') note = k === 's' ? '合成抵抗は、電源の電圧 ÷ 電流。' : '合成抵抗は、電源の電圧 ÷ 全体の電流。';
+      else if (R === 'Rt') note = '合成抵抗は、回路全体の抵抗。';
+      else if (k === 'p' && v !== 'E' && !saidP) { note = `並列回路では、a にも b にも ${A('E')} が加わる。`; saidP = true; }
       const f = v === V ? `${A(R)} × ${A(I)}` : v === I ? `${A(V)} ÷ ${A(R)}` : `${A(V)} ÷ ${A(I)}`;
       out.push(`${note}${nm[v]}　${f} ＝ ${A(v)}`);
     } else {
       const [T, x, y] = r.slice(1);
+      if (T === 'Rt' && v === T) { out.push(`直列回路の合成抵抗は、a の抵抗 ＋ b の抵抗。${nm[v]}　${A(x)} ＋ ${A(y)} ＝ ${A(v)}`); got.add(v); continue; }
       out.push(v === T ? `${nm[v]}　${A(x)} ＋ ${A(y)} ＝ ${A(v)}` : `${nm[v]}　${A(T)} − ${A(v === x ? y : x)} ＝ ${A(v)}`);
     }
     got.add(v);
@@ -164,7 +213,8 @@ function arrow(x0, y0, x1, y1){
   return `<line x1="${x0}" y1="${y0}" x2="${x1 - dx * 20}" y2="${y1 - dy * 20}" stroke="${B}" stroke-width="6"/><polygon points="${x1},${y1} ${x1 - dx * 2 * r - dy * r},${y1 - dy * 2 * r - dx * r} ${x1 - dx * 2 * r + dy * r},${y1 - dy * 2 * r + dx * r}" fill="${B}"/>`;
 }
 const brk = (x0, x1, yw, yt) => `<polyline points="${x0},${yw - 14} ${x0},${yt} ${x1},${yt} ${x1},${yw - 14}" fill="none" stroke="${B}" stroke-width="4"/>` + dot(x0, yw).replace('r="7"', 'r="6"') + dot(x1, yw).replace('r="7"', 'r="6"');
-function fig(q, full){
+const flowL = (p, dur) => `<polyline class="flow" style="animation-duration:${Math.min(3, dur).toFixed(2)}s" points="${p.map(a => a.join(',')).join(' ')}" fill="none"/>`;
+function fig(q, full, flow){
   if (q.graph) return figGraph(q, full);
   const { c, given, ask, cu, unit } = q;
   const L = v => {
@@ -173,10 +223,13 @@ function fig(q, full){
     return ['', 0];
   };
   const t = (x, y, v, pre = '', o = {}) => { const [s, red] = L(v); return s ? T(x, y, pre + s, { ...o, red }) : ''; };
+  const rt = y => { if (!q.rt) return ''; const [s, red] = L('Rt'); return s ? T(690, y, '合成抵抗', { size:26, red }) + T(690, y + 40, s, { red }) : ''; };
   let s = '';
   if (c.kind === 'p') {
     const x0 = 40, x1 = 560, yt = 95, xm = 300, ya = 215, yb = 335, ym = 275, l = 80, r = 520;
-    s += wire([[l, ym], [x0, ym], [x0, yt], [x1, yt], [x1, ym], [r, ym]]) + wire([[l, ya], [r, ya], [r, yb], [l, yb], [l, ya]]) + batt(xm, yt) + dot(l, ym) + dot(r, ym);
+    s += wire([[l, ym], [x0, ym], [x0, yt], [x1, yt], [x1, ym], [r, ym]]) + wire([[l, ya], [r, ya], [r, yb], [l, yb], [l, ya]]);
+    if (flow) s += flowL([[l, ym], [x0, ym], [x0, yt], [x1, yt], [x1, ym], [r, ym]], .42) + flowL([[r, ym], [r, ya], [l, ya], [l, ym]], .42 * c.It / c.Ia) + flowL([[r, ym], [r, yb], [l, yb], [l, ym]], .42 * c.It / c.Ib);   // 電流が大きい枝ほど速い
+    s += batt(xm, yt) + dot(l, ym) + dot(r, ym) + rt(305);
     s += t(xm, 30, 'E', '電源 ');
     for (const [y, d, R, I, n] of [[ya, -1, 'Ra', 'Ia', 'a'], [yb, 1, 'Rb', 'Ib', 'b']]) {
       s += res(190, y, n) + t(190, y + d * 50, R);
@@ -186,7 +239,8 @@ function fig(q, full){
     return `<svg viewBox="0 0 800 425" xmlns="http://www.w3.org/2000/svg">${s}</svg>`;
   }
   const x0 = 40, x1 = 560, yt = 95, yb = 285, xm = 300;
-  s += wire([[x0, yt], [x1, yt], [x1, yb], [x0, yb], [x0, yt]]) + batt(xm, yt);
+  s += wire([[x0, yt], [x1, yt], [x1, yb], [x0, yb], [x0, yt]]) + (flow ? flowL([[x0, yt], [x1, yt], [x1, yb], [x0, yb], [x0, yt]], .5) : '') + batt(xm, yt);
+  if (c.kind === 's') s += rt(295);
   if (c.kind === 'o') {
     s += res(xm, yb, '') + brk(xm - 105, xm + 105, yb, 222) + t(xm, 186, 'E') + t(xm, 337, 'Ra');
   } else {
@@ -216,15 +270,15 @@ function figGraph(q, full){
 }
 
 /* ---- 問題の型 ---- */
-const ASK = { Va:'抵抗器 a に加わる電圧', Vb:'抵抗器 b に加わる電圧', E:'電源の電圧', I:'回路に流れる電流', Ia:'抵抗器 a に流れる電流', Ib:'抵抗器 b に流れる電流', It:'回路全体に流れる電流', Ra:'抵抗器 a の抵抗', Rb:'抵抗器 b の抵抗' };
+const ASK = { Rt:'合成抵抗', Va:'抵抗器 a に加わる電圧', Vb:'抵抗器 b に加わる電圧', E:'電源の電圧', I:'回路に流れる電流', Ia:'抵抗器 a に流れる電流', Ib:'抵抗器 b に流れる電流', It:'回路全体に流れる電流', Ra:'抵抗器 a の抵抗', Rb:'抵抗器 b の抵抗' };
 function make(tag, c, given, ask, o = {}){
   if (c.kind !== 'o' && Math.random() < .5) { let f; [c, f] = swapAB(c); given = given.map(f); ask = f(ask); }
   const cur = Object.keys(c).filter(v => kindOf(v) === 'I').map(v => c[v]);
   const cu = o.cu || (cur.every(x => x % 500 === 0) ? 'A' : pick(['A', 'mA']));
   const unit = kindOf(ask) === 'R' ? 'Ω' : kindOf(ask) === 'V' ? 'V' : (o.unit || cu);
-  const q = { tag, c, given, ask, cu, unit };
+  const q = { tag, c, given, ask, cu, unit, rt:o.rt ? 1 : 0 };
   q.ans = kindOf(ask) === 'I' ? (unit === 'mA' ? c[ask] : c[ask] / 1000) : c[ask];
-  q.text = o.text ? o.text(c, v => val(c, v, cu), unit) : `図の回路で、${ASK[ask]}は何 ${unit} か。`;
+  q.text = o.text ? o.text(c, v => val(c, v, cu), unit) : `${given.includes('Rt') ? `図の回路の合成抵抗は ${c.Rt} Ω である。` : '図の回路で、'}${ASK[ask]}は何 ${unit} か。`;
   q.steps = steps(q);
   return q;
 }
@@ -243,6 +297,22 @@ const G = {
   parB(){ return make('並列', pickP(), ['Ra', 'Ia', 'Rb'], pick(['Ib', 'It'])); },
   parC(){ return make('並列', pickP(), ['E', 'It', 'Ra'], 'Rb'); },
   parD(){ return make('並列', pickP(), ['Ra', 'Ia', 'It'], 'Rb'); },
+  rtS(){ return make('合成抵抗', pickS(), pick([['Ra', 'Rb'], ['E', 'I']]), 'Rt', { rt:1 }); },
+  rtSI(){ return make('合成抵抗', pickS(), ['E', 'Ra', 'Rb'], pick(['I', 'Va', 'Vb']), { rt:1 }); },
+  rtP(){ return make('合成抵抗', pickPR(), pick([['E', 'It'], ['E', 'Ra', 'Rb'], ['Ra', 'Ia', 'Rb']]), 'Rt', { rt:1 }); },
+  rtPx(){ return make('合成抵抗', pickPR(), ['E', 'Rt', 'Ra'], 'Rb', { rt:1 }); },
+  graphRt(){
+    const base = `図は、抵抗器 a・b に加わる電圧と流れる電流の関係を表している。`;
+    if (Math.random() < .5) {
+      const [Ra, Rb] = pick([[10, 15], [15, 10], [20, 30], [30, 20], [15, 30], [30, 15], [10, 30], [30, 10]]), ia = 6 / Ra, ib = 6 / Rb, it = Math.round((ia + ib) * 1000) / 1000;
+      return { tag:'合成抵抗', graph:1, rt:1, par:1, Ra, Rb, unit:'Ω', ans:Math.round(6 / it * 100) / 100, pts:[[6, ia], [6, ib]], text:base + `a と b を並列につなぎ、電源の電圧を 6 V にした。このときの合成抵抗は何 Ω か。`,
+        steps:[`並列回路では、a にも b にも 6 V が加わる。`, `グラフから、6 V のとき　a は ${num(ia)} A、b は ${num(ib)} A`, `全体の電流　${num(ia)} A ＋ ${num(ib)} A ＝ ${num(it)} A`, `合成抵抗は、電源の電圧 ÷ 全体の電流。合成抵抗　6 V ÷ ${num(it)} A ＝ ${num(Math.round(6 / it * 100) / 100)} Ω`] };
+    }
+    const [Ra, Rb] = pick([[10, 20], [20, 10], [10, 30], [30, 10], [15, 30], [30, 15], [10, 15], [15, 10], [20, 30], [30, 20], [5, 20], [20, 5]]);
+    const va = Math.min(6, .6 * Ra), vb = Math.min(6, .6 * Rb);
+    return { tag:'合成抵抗', graph:1, rt:1, Ra, Rb, unit:'Ω', ans:Ra + Rb, pts:[[va, va / Ra], [vb, vb / Rb]], text:base + `a と b を直列につないだときの合成抵抗は何 Ω か。`,
+      steps:[`a の抵抗　${num(va)} V ÷ ${num(va / Ra)} A ＝ ${Ra} Ω`, `b の抵抗　${num(vb)} V ÷ ${num(vb / Rb)} A ＝ ${Rb} Ω`, `直列回路の合成抵抗は、a の抵抗 ＋ b の抵抗。合成抵抗　${Ra} Ω ＋ ${Rb} Ω ＝ ${Ra + Rb} Ω`] };
+  },
   graphR(){
     const [Ra, Rb] = pick([[10, 20], [20, 10], [10, 30], [30, 10], [15, 30], [30, 15], [5, 20], [20, 5], [10, 15], [15, 10]]), n = pick(['a', 'b']);
     const R = n === 'a' ? Ra : Rb, v = Math.min(6, .6 * R);
@@ -263,6 +333,55 @@ const G = {
   },
 };
 const ORDER = ['one', 'serA', 'parA', 'graphR', 'serB', 'parB', 'serC', 'parC', 'graphC', () => pick(['serD', 'parD'])];
+const ORDERF = ['one', () => pick(['serA', 'serB']), () => pick(['parA', 'parB']), 'rtS', 'rtSI', 'rtP', () => pick(['graphR', 'graphC']), 'graphRt', () => pick(['serC', 'serD', 'parC', 'parD']), 'rtPx'];
+
+/* ---- 演出（音・火花） ---- */
+const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SND = (() => {
+  let ac = null;
+  const on = () => load().snd !== 0;
+  function ctx(){ try { if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); } if (ac.state === 'suspended') ac.resume(); return ac; } catch (e) { return null; } }
+  function note(f, t, d, type, v){
+    const a = on() && ctx(); if (!a) return;
+    const o = a.createOscillator(), g = a.createGain(), s = a.currentTime + t;
+    o.type = type || 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, s); g.gain.linearRampToValueAtTime(v || .16, s + .012); g.gain.exponentialRampToValueAtTime(.0001, s + d);
+    o.connect(g); g.connect(a.destination); o.start(s); o.stop(s + d + .03);
+  }
+  const SC = [0, 2, 4, 7, 9, 12, 14, 16], hz = n => 523.25 * Math.pow(2, n / 12);
+  return { on, unlock:ctx,
+    ok(combo){ const b = SC[Math.min(combo, SC.length) - 1]; [0, 4, 7, 12].forEach((k, i) => note(hz(b + k), i * .065, .3)); note(hz(b + 12), .26, .55, 'sine', .12); if (combo >= 3) note(hz(b + 19), .33, .5, 'sine', .08); },
+    ng(){ note(196, 0, .16, 'sine', .13); note(147, .11, .3, 'sine', .13); },
+    tick(i){ note(700 + i * 60, 0, .06, 'square', .035); },
+    fan(top){ [0, 4, 7, 12, 16].slice(0, top ? 5 : 3).forEach((k, i) => note(hz(k), i * .11, .35)); [0, 4, 7].forEach(k => note(hz(k + (top ? 12 : 0)), top ? .58 : .36, 1.1, 'triangle', .1)); } };
+})();
+const FX = (() => {
+  const cv = document.createElement('canvas'); cv.id = 'fx'; document.body.appendChild(cv);
+  const g = cv.getContext('2d'); let ps = [], raf = 0, last = 0;
+  const size = () => { cv.width = innerWidth; cv.height = innerHeight; };
+  addEventListener('resize', size); size();
+  function tick(t){
+    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    g.clearRect(0, 0, cv.width, cv.height);
+    ps = ps.filter(p => (p.life -= dt) > 0 && p.y < cv.height + 40);
+    for (const p of ps) {
+      p.vy += p.g * dt; p.vx *= p.drag; p.vy *= p.drag; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      const a = Math.min(1, p.life / .35); g.globalAlpha = a; g.fillStyle = p.col;
+      if (p.rect) { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillRect(-p.r, -p.r * .5, p.r * 2, p.r); g.restore(); }
+      else { g.beginPath(); g.arc(p.x, p.y, p.r * (.4 + .6 * a), 0, 7); g.fill(); }
+    }
+    g.globalAlpha = 1; raf = ps.length ? requestAnimationFrame(tick) : 0;
+  }
+  const go = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  const R = Math.random;
+  return {
+    burst(x, y, n){ if (STILL) return;
+      for (let i = 0; i < n; i++) { const a = R() * 6.283, sp = 180 + R() * 520; ps.push({ x, y, vx:Math.cos(a) * sp, vy:Math.sin(a) * sp - 160, g:900, drag:.975, life:.5 + R() * .7, r:2 + R() * 4.5, col:pick(['#ffc400', '#ffe680', '#fff', '#5ad1ff', '#ff9d2e']), rot:0, vr:0 }); }
+      go(); },
+    rain(n){ if (STILL) return;
+      for (let i = 0; i < n; i++) ps.push({ x:R() * cv.width, y:-20 - R() * cv.height * .8, vx:(R() - .5) * 120, vy:120 + R() * 200, g:160, drag:.995, life:4 + R() * 2, r:5 + R() * 5, col:pick(['#ffc400', '#1e5a8c', '#1c7c3c', '#e94f37', '#5ad1ff', '#fff3b0']), rect:1, rot:R() * 6, vr:(R() - .5) * 12 });
+      go(); } };
+})();
 
 /* ---- 画面 ---- */
 let S = null;
@@ -276,17 +395,27 @@ function home(){
   const r = load();
   $('#main').innerHTML = `<div class="home">
     <div class="hero"><h1>回路演習</h1><p>中2 理科　オームの法則　${N}問・100点</p></div>
-    <div class="card"><div class="rec"><span>最高<b>${r.best == null ? '−' : r.best + '点'}</b></span><span>回数<b>${r.n || 0}</b></span></div>
-    <div class="act"><button class="btn amber" id="go">開始</button></div></div></div>`;
-  $('#go').onclick = start;
+    <div class="modes">${[['', '基本', '合成抵抗なし', r, 'go'], ['f', 'フル', '合成抵抗あり', r.f || {}, 'gof']].map(([m, t, sub, x, id]) => `<div class="card mode"><h2>${t}<small>${sub}</small></h2>
+      <div class="rec"><span>最高<b>${x.best == null ? '−' : x.best + '点'}</b></span><span>回数<b>${x.n || 0}</b></span></div>
+      <button class="btn amber" id="${id}">開始</button></div>`).join('')}</div>
+    <div class="rec"><span>最大連続<b>${r.combo || 0}</b></span></div></div>`;
+  $('#go').onclick = () => start(''); $('#gof').onclick = () => start('f');
+  $('.ttl').textContent = '回路演習';
 }
-function start(){
-  S = { i:0, score:0, qs:ORDER.map(k => G[typeof k === 'function' ? k() : k]()), log:[], t0:Date.now() };
+function start(mode){
+  if (typeof mode !== 'string') mode = S ? S.mode : '';
+  SND.unlock();
+  S = { mode, i:0, score:0, combo:0, maxc:0, qs:(mode ? ORDERF : ORDER).map(k => G[typeof k === 'function' ? k() : k]()), log:[], t0:Date.now() };
+  $('.ttl').textContent = mode ? '回路演習　フル' : '回路演習　基本';
   document.body.className = ''; show();
+}
+function stat(bump){
+  $('#stat').innerHTML = `<span class="lamps">${S.qs.map((_, i) => `<i class="${S.log[i] ? (S.log[i].ok ? 'ok' : 'ng') : i === S.i ? 'now' : ''}"></i>`).join('')}</span><b>${S.i + 1}</b>/${N}　<b class="${bump ? 'bump' : ''}">${S.score}</b>点${S.combo >= 2 ? `<span class="cmb">${S.combo}連続</span>` : ''}`;
+  document.body.classList.toggle('c3', S.combo >= 3 && S.combo < 5); document.body.classList.toggle('c5', S.combo >= 5);
 }
 function show(){
   const q = S.qs[S.i];
-  $('#stat').innerHTML = `<b>${S.i + 1}</b>/${N}　<b>${S.score}</b>点`;
+  stat();
   $('#bar').style.width = (S.i / N * 100) + '%';
   $('#main').innerHTML = `<div class="wrap">
     <div class="card"><span class="tag">${q.tag}</span><p class="qtext">${q.text}</p>
@@ -300,34 +429,49 @@ function judge(){
   const q = S.qs[S.i], x = parse($('#in').value);
   if (isNaN(x)) { $('#in').select(); return; }
   const ok = same(x, q.ans);
-  if (ok) S.score += 100 / N;
+  if (ok) { S.score += 100 / N; S.combo++; S.maxc = Math.max(S.maxc, S.combo); } else S.combo = 0;
   S.log.push({ q, x, ok });
+  const box = $('#in').getBoundingClientRect();
   const unitSlip = !ok && (same(x * 1000, q.ans) || same(x / 1000, q.ans));
   $('#in').disabled = true; $('#ok').hidden = true;
-  $('#stat').innerHTML = `<b>${S.i + 1}</b>/${N}　<b>${S.score}</b>点`;
-  $('#after').innerHTML = `<div class="judge ${ok ? 'ok' : 'ng'}">${ok ? '正解' : '不正解'}<small>${ok ? '' : `正答 ${num(q.ans)} ${q.unit}`}${unitSlip ? '　A と mA を確かめる' : ''}</small></div>
+  stat(ok);
+  $('#after').innerHTML = `<div class="judge ${ok ? 'ok' : 'ng'}">${ok ? '正解' : '不正解'}${ok && S.combo >= 2 ? `<span class="combo">${S.combo}連続</span>` : ''}${ok ? '<span class="plus">＋10</span>' : ''}<small>${ok ? '' : `正答 ${num(q.ans)} ${q.unit}`}${unitSlip ? '　A と mA を確かめる' : ''}</small></div>
     <p class="howt">解き方</p><ol class="how">${q.steps.map(s => `<li>${s}</li>`).join('')}</ol>
     <div class="act"><button class="btn" id="next">${S.i + 1 < N ? '次へ' : '結果'}</button></div>`;
-  $('#ft').textContent = '確かめ'; $('#fig').innerHTML = fig(q, true);
+  $('#ft').textContent = '確かめ'; $('#fig').innerHTML = fig(q, true, ok);
+  if (ok) {
+    SND.ok(S.combo); $('.figc').classList.add('on');
+    FX.burst(box.left + box.width / 2, box.top + box.height / 2, Math.min(140, 36 + S.combo * 14));
+    if (S.combo >= 3 && !STILL) { const f = $('#flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
+  } else { SND.ng(); const a = $('.ans'); a.classList.add('shake'); }
   $('#next').focus();
   $('#next').onclick = () => { S.i++; S.i < N ? show() : result(); };
 }
 function result(){
-  const sec = Math.round((Date.now() - S.t0) / 1000), r = load(), isNew = r.best == null || S.score > r.best;
-  save({ best:isNew ? S.score : r.best, n:(r.n || 0) + 1 });
+  const sec = Math.round((Date.now() - S.t0) / 1000), all = load(), r = S.mode ? all.f || {} : all, isNew = r.best == null || S.score > r.best;
+  const rec = { best:isNew ? S.score : r.best, n:(r.n || 0) + 1 };
+  save(Object.assign(S.mode ? { f:rec } : rec, { combo:Math.max(all.combo || 0, S.maxc) }));
+  const score = S.score, rank = score >= 100 ? 'S' : score >= 80 ? 'A' : score >= 60 ? 'B' : 'C';
   $('#stat').innerHTML = ''; $('#bar').style.width = '100%';
   const miss = S.log.filter(l => !l.ok);
   $('#main').innerHTML = `<div class="home"><div class="card">
-    <div class="big">${S.score}<small>点</small></div>
-    <p>${Math.floor(sec / 60)}分${sec % 60}秒${isNew ? '　<span class="newrec">最高点</span>' : `　最高 ${r.best}点`}</p>
+    <div class="rank" id="rank">${rank}${score >= 100 ? '<small>全問正解</small>' : ''}</div>
+    <div class="big"><span id="sc">${STILL ? score : 0}</span><small>点</small></div>
+    <p>${Math.floor(sec / 60)}分${sec % 60}秒　最大 ${S.maxc}連続${isNew ? '　<span class="newrec">最高点</span>' : `　最高 ${r.best}点`}</p>
     <div class="act"><button class="btn amber" id="again">もう一度</button></div></div>
     ${miss.length ? `<div class="card"><b>誤答</b>${miss.map(l => `<div class="miss"><p>${l.q.text}</p><p><s>${num(l.x)} ${l.q.unit}</s>　→　<b>${num(l.q.ans)} ${l.q.unit}</b></p>
       <details><summary>解き方</summary>${fig(l.q, true)}<ol class="how">${l.q.steps.map(s => `<li>${s}</li>`).join('')}</ol></details></div>`).join('')}</div>` : ''}</div>`;
   document.body.className = 'athome';
   $('#again').onclick = start; $('#again').focus();
+  const fin = () => { const el = $('#rank'); if (!el) return; el.classList.add('go'); if (score >= 60) SND.fan(score >= 100); if (score >= 100) FX.rain(220); else if (score >= 80) FX.burst(innerWidth / 2, innerHeight / 3, 120); };
+  if (STILL || !score) return fin();
+  let v = 0; const id = setInterval(() => { const el = $('#sc'); if (!el) return clearInterval(id); v += 10; el.textContent = v; SND.tick(v / 10); if (v >= score) { clearInterval(id); setTimeout(fin, 180); } }, 90);
 }
+function sndBtn(){ $('#snd').classList.toggle('off', !SND.on()); }
+$('#snd').onclick = () => { save({ snd:SND.on() ? 0 : 1 }); sndBtn(); if (SND.on()) SND.ok(1); };
+sndBtn();
 $('#quit').onclick = home;
-window.KAIRO = { G, ORDER, solve, circuit, fig, parse };
+window.KAIRO = { G, ORDER, ORDERF, solve, circuit, fig, parse };
 home();
 </script>
 </body>
