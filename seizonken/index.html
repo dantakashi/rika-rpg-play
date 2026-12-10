@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>生存圏 ソロ</title>
+<style>
+:root{--ink:#f3efe2;--acc:#ffd23a;--grn:#8fe05a;--blu:#5ab4ff;--pn:rgba(12,18,14,.88)}
+html,body{margin:0;height:100%;background:#18211b;color:var(--ink);font-family:"BIZ UDPGothic","Yu Gothic UI","Noto Sans JP",sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:none}
+#app{position:absolute;inset:0}
+canvas{position:absolute;left:0;top:0}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:radial-gradient(circle at 50% 28%,#2c3d2f,#131a15);padding:12px;box-sizing:border-box;overflow:auto;touch-action:pan-y}
+h1{font-size:clamp(40px,9vw,76px);margin:0;letter-spacing:.12em;color:#fff;text-shadow:0 5px 0 #2f6b34}
+button{font:inherit;font-size:18px;font-weight:bold;padding:10px 24px;border-radius:12px;border:0;background:#f1e9cf;color:#2a2018;box-shadow:0 5px 0 #a89e80}
+button.go{background:#6fcf4a;box-shadow:0 6px 0 #3f8a27;color:#10240c;font-size:28px;padding:12px 56px}
+.card{background:rgba(12,18,14,.72);border-radius:14px;padding:10px 18px;border:2px solid rgba(255,255,255,.12);display:flex;flex-direction:column;gap:6px;max-width:560px}
+.rule{display:flex;align-items:center;gap:10px;font-size:clamp(14px,3.4vw,19px);text-align:left}
+.rule img{width:36px;height:36px;flex:none}
+.note{opacity:.75;font-size:13px}
+.pn{position:absolute;background:var(--pn);border-radius:12px;border:2px solid rgba(255,255,255,.14);padding:5px 10px;pointer-events:none;font-size:14px;line-height:1.35}
+#env{left:8px;top:8px}
+#env b{font-size:17px}
+#clock{display:block;width:150px;height:9px;background:linear-gradient(90deg,#ffe9a0 0,#ffe9a0 60%,#f08a4e 64%,#1b2550 68%,#1b2550 96%,#ffe9a0 100%);border-radius:5px;position:relative;margin:3px 0;border:1px solid #000}
+#clock i{position:absolute;top:-3px;width:3px;height:15px;background:#fff;border:1px solid #000;margin-left:-2px}
+#evn{color:var(--acc);font-weight:bold}
+#diet{left:8px;top:104px;padding:3px 8px}
+.dr{display:flex;align-items:center;gap:4px;font-weight:bold;min-height:32px;font-size:13px}
+.dr span{width:44px}
+.dr img{width:30px;height:30px}
+.dr.foe span{color:#ff8c7c}
+#kids{right:8px;top:8px;border-color:var(--acc);text-align:right}
+#kids b{font-size:30px;color:var(--acc);line-height:1}
+.marks{display:flex;gap:2px;justify-content:flex-end}
+.marks img{width:24px;height:24px;border-radius:6px;background:#1d261f;border:2px solid #39453b;opacity:.55;filter:grayscale(1)}
+.marks img.on{opacity:1;filter:none;border-color:var(--acc);background:#3b3a1c}
+#hud{left:50%;transform:translateX(-50%);bottom:10px;white-space:nowrap;display:flex;flex-direction:column;gap:3px;align-items:flex-start;min-width:250px}
+#hud .r{display:flex;gap:8px;align-items:center}
+#hud img{width:34px;height:34px}
+#who{font-size:18px;font-weight:bold}
+.bar{display:inline-block;width:150px;height:13px;background:#2b332c;border-radius:7px;overflow:hidden;border:2px solid #000;vertical-align:middle}
+.bar i{display:block;height:100%;background:var(--grn)}
+#wb{background:var(--blu)}
+.pip{display:inline-block;width:10px;height:10px;border-radius:50%;background:#3a443b;margin-right:2px;border:2px solid #000}
+.pip.on{background:var(--acc)}
+.tag{display:inline-block;border-radius:6px;padding:0 6px;font-size:12px;font-weight:bold;background:#444;margin-left:4px}
+#msg{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:clamp(22px,5.5vw,44px);font-weight:900;-webkit-text-stroke:6px #1a1410;paint-order:stroke fill;pointer-events:none}
+#vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 24px rgba(255,40,30,0)}
+#vig.low{box-shadow:inset 0 0 120px 24px rgba(255,40,30,.5)}
+#vig.dry{box-shadow:inset 0 0 120px 24px rgba(90,180,255,.5)}
+#rl{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(8,12,10,.72);pointer-events:none;text-align:center}
+#rl .d{font-size:clamp(20px,5vw,34px);font-weight:bold}
+#rl .n{font-size:clamp(40px,11vw,96px);font-weight:900;color:var(--acc);text-shadow:0 5px 0 #6b5206;min-height:1.2em}
+#rl .x{font-size:clamp(15px,3.6vw,24px);min-height:2.6em;max-width:90vw}
+table{border-collapse:collapse;font-size:16px;background:rgba(12,18,14,.7);border-radius:12px;overflow:hidden}
+td,th{padding:4px 12px;text-align:left}
+th{background:#263328;color:var(--acc)}
+.hero{font-size:clamp(70px,18vw,120px);font-weight:900;color:var(--acc);line-height:1;text-shadow:0 6px 0 #6b5206}
+.row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+</style><script src="../classlock.js"></script>
+</head><body>
+<div id="app"></div>
+<script>/* 生存圏 ソロ（仮題）ルールの芯。画面を知らない。node でもブラウザでも同じものが動く。
+   土台は生存圏 v1（../seizonken/src/sim.js）。1人用にして、水場・気温・昼夜・季節・日ごとの出来事（災害・感染症・人間）を足した。
+   pid つき＝プレイヤー（ボットの検査では CPU が動かす）、pid なし＝コンピュータの個体。
+   1つの命: 食べる → 子を残す（クリア）→ その個体はコンピュータが引きつぐ → 次の命（別の生物）。死んでも次の命。 */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.SIM = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  const W = 3200, H = 2000, CELL = 50, GX = W / CELL, GY = H / CELL;
+  const KINDS = ['bug', 'mouse', 'rabbit', 'snake', 'chick', 'hawk'];
+  const LIVES = ['bug', 'mouse', 'rabbit', 'snake', 'chick'];            // 命の始まり方（オオタカの命はひなから）
+  const SEASONS = ['春', '夏', '秋', '冬'];
+  /* 日ごとの出来事。w＝季節ごとの出やすさ（春・夏・秋・冬） */
+  const EVENTS = {
+    calm:    { name: 'おだやかな日', w: [3, 2, 3, 3] },
+    rain:    { name: '恵みの雨', w: [3, 1, 2, 0] },
+    drought: { name: '干ばつ', w: [0, 3, 1, 0] },
+    heat:    { name: '猛暑', w: [0, 3, 0, 0] },
+    fire:    { name: '山火事', w: [1, 2, 2, 1] },
+    flood:   { name: '大雨', w: [2, 1, 3, 0] },
+    cold:    { name: '寒波', w: [1, 0, 1, 4] },
+    snow:    { name: '大雪', w: [0, 0, 0, 3] },
+    disease: { name: '感染症', w: [2, 2, 2, 2] },
+    hunt:    { name: '狩猟', w: [1, 1, 3, 3] },
+    mow:     { name: '草刈り', w: [2, 2, 1, 0] },
+  };
+
+  const DEF = {
+    days: 12, dayLen: 60, perSeason: 3,   // 1年＝12日（季節ごとに3日）・1日60秒
+    seasonTemp: [15, 27, 16, 2],          // 季節の気温（昼と夜で ±dayTemp）
+    dayTemp: 5,
+    seasonGrass: [1.3, 1.0, 0.9, 0.35],   // 季節ごとの草の戻りの倍率
+    seasonPond: [1, 0.8, 1, 1],           // 季節ごとの水場の水位
+    grassStart: 0.85, grassRegrow: 0.2, grassSelf: 0.12,
+    bushN: 20, bushR: 72,
+    pondR: [150, 125, 110, 100, 95],      // 水場の半径（水位1のとき）
+    wDrain: 1.5,          // 水分の減り/秒（種の wd を掛ける）
+    heatFrom: 22, heatK: 0.06,   // この気温をこえた分だけ、水分の減りが増える
+    shade: 0.6,           // 茂みの中は水分の減りがこの倍
+    drink: 30,            // 水場で増える水分/秒
+    wGrass: 1, wPrey: 12, // 草1つ・獲物1匹で増える水分
+    thirstAt: 35,         // CPU はこれを下回ると水場へ行く
+    coldFrom: 10, coldK: 0.035,  // この気温を下回った分だけ、恒温の生物は体力の減りが増える
+    ectoLo: 0.3,          // 変温の生物の速さと体力の減りの下限（寒いとき）
+    dormAt: 0.4,          // 変温の生物は、動きがこの倍率以下で茂みにいると冬眠（捕まらない・体力がほぼ減らない）
+    roostDrain: 0.5,      // 夜に休む生物の、夜の体力の減り
+    wadeSlow: 0.6,        // 水の中の速さ
+    snowSlow: 0.85, snowGain: 0.5,
+    fireAt: 8, fireDur: 20, fireSpread: 0.8, fireBurn: 3, fireDmg: 80, ashTime: 25,
+    floodPeak: 30, floodLv: 1.9, floodRise: 0.22, drownDmg: 30,
+    droughtLv: 0.3, rainLv: 1.15,
+    sickShare: 0.3, sickTime: 25, sickRate: 0.3, sickR: 80, sickDrain: 2.6, sickSlow: 0.8, sickCrowd: 0.15,
+    hunterN: 3, hunterSpeed: 75, hunterRange: 300, aimTime: 1.6, shotCd: 3,
+    mowerN: 3, mowerSpeed: 115, mowerR: 42, mowAsh: 40,
+    humanFear: 230,
+    clearWait: 1.5, deadWait: 3, safe: 2.5, reach: 30,
+    lowAt: 0.6, immEvery: 1.0, breedBelow: 1.3, crowdAt: 1.5, crowdDrain: 2, prefer: 0.6, kidCap: 2,
+    /* v1 の表に足したもの: wd＝水分の減りの倍率／night＝夜に見える距離の倍率／roost＝夜は休む／ecto＝変温／
+       shot＝狩猟でねらわれる／mow＝草刈り機に巻きこまれる／fly＝水の上を飛ぶ／swim＝おぼれない */
+    sp: {
+      bug:    { eats: ['grass'], speed: 140, drain: 1.6, gain: 10, eatCd: 0.8, full: 88, reproN: 11, cpuN: 9, born: 62, target: 72, hide: true, sight: 170, wd: 0.5, night: 0.6, ecto: true, mow: true },
+      mouse:  { eats: ['grass'], speed: 152, drain: 1.9, gain: 10, eatCd: 0.8, full: 88, reproN: 12, cpuN: 10, born: 62, target: 56, hide: true, sight: 190, wd: 0.8, night: 1, mow: true },
+      rabbit: { eats: ['grass'], speed: 165, drain: 2.2, gain: 9, eatCd: 0.8, full: 89, reproN: 14, cpuN: 12, born: 62, target: 56, hide: true, sight: 220, wd: 1, night: 0.7, shot: true, mow: true },
+      snake:  { eats: ['mouse', 'bug', 'chick'], speed: 166, drain: 1.4, gain: 45, eatCd: 4, full: 85, cpuFull: 60, reproN: 4, cpuN: 5, born: 72, target: 16, bushSlow: 0.5, sight: 380, fear: 300, wd: 0.5, night: 0.9, ecto: true, shot: true, mow: true, swim: true },
+      chick:  { eats: ['bug', 'mouse'], speed: 150, drain: 2.0, gain: 42, eatCd: 3.5, full: 85, cpuFull: 60, growN: 3, grow: 'hawk', born: 72, target: 10, hide: true, sight: 360, fear: 150, wd: 0.9, night: 0.4, roost: true, mow: true },
+      hawk:   { eats: ['rabbit', 'mouse', 'snake'], speed: 180, drain: 2.7, gain: 45, eatCd: 4, full: 85, cpuFull: 60, reproN: 5, cpuN: 5, child: 'chick', born: 75, target: 10, bushSlow: 0.5, sight: 420, wd: 0.9, night: 0.25, roost: true, shot: true, fly: true },
+    },
+  };
+
+  function rng32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  /* 1日の中の明るさ。f＝0〜1（0＝夜明け）。0.60 まで昼・0.68〜0.96 が夜 */
+  function lightAt(f) { if (f < 0.04) return 0.5 + f / 0.08; if (f < 0.60) return 1; if (f < 0.68) return 1 - (f - 0.60) / 0.08; if (f < 0.96) return 0; return (f - 0.96) / 0.08; }
+
+  function create(opts) {
+    const P = JSON.parse(JSON.stringify(DEF));
+    if (opts.params) for (const k in opts.params) {
+      if (k === 'sp') { for (const s in opts.params.sp) Object.assign(P.sp[s], opts.params.sp[s]); }
+      else P[k] = opts.params[k];
+    }
+    P.dur = P.days * P.dayLen;
+    const SP = P.sp;
+    const herb = {}, preyOf = {}, predOf = {};
+    for (const k of KINDS) { herb[k] = SP[k].eats.indexOf('grass') >= 0; preyOf[k] = SP[k].eats.filter(x => x !== 'grass'); predOf[k] = []; }
+    for (const k of KINDS) for (const q of preyOf[k]) predOf[q].push(k);
+    const rnd = rng32(opts.seed || 1);
+    const NC = GX * GY;
+    const S = {
+      W, H, CELL, GX, GY, P, t: 0, over: false,
+      grass: new Uint8Array(NC), block: new Uint8Array(NC), fire: new Float32Array(NC), ash: new Float32Array(NC), fireN: 0, burnt: 0,
+      bushes: [], ponds: [], humans: [], animals: [], players: {}, events: [], ai: {}, nextId: 1, lifeLog: [], evLog: [],
+      n: { g: 0, bug: 0, mouse: 0, rabbit: 0, snake: 0, chick: 0, hawk: 0 }, immAt: {}, immN: {},
+      env: null, ev: { id: 'calm', t0: 0, day: 0 }, day: -1, by: null, sickAcc: 0, deaths: {}, lineBorn: 0,
+    };
+    for (const k of KINDS) { S.immAt[k] = -99; S.immN[k] = 0; }
+    function rebuild() { const by = {}; for (const k of KINDS) by[k] = []; const live = []; for (const a of S.animals) if (a.alive) { live.push(a); by[a.k].push(a); } S.animals = live; S.by = by; }
+
+    // 水場
+    for (let i = 0; i < P.pondR.length; i++) {
+      let x, y, ok, tries = 0;
+      do {
+        x = 300 + rnd() * (W - 600); y = 300 + rnd() * (H - 600); ok = true;
+        for (const b of S.ponds) if (Math.hypot(b.x - x, b.y - y) < 750) ok = false;
+      } while (!ok && ++tries < 200);
+      S.ponds.push({ x, y, r0: P.pondR[i], lv: P.seasonPond[0], r: P.pondR[i] * Math.sqrt(P.seasonPond[0]) });
+    }
+    // 茂み（中は草が生えない・hide の生物は中では捕まらない）
+    for (let i = 0; i < P.bushN; i++) {
+      let x, y, ok, tries = 0;
+      do {
+        x = 150 + rnd() * (W - 300); y = 150 + rnd() * (H - 300); ok = true;
+        for (const b of S.bushes) if (Math.hypot(b.x - x, b.y - y) < 330) ok = false;
+        for (const b of S.ponds) if (Math.hypot(b.x - x, b.y - y) < b.r0 * 1.45 + P.bushR + 20) ok = false;
+      } while (!ok && ++tries < 80);
+      if (ok) S.bushes.push({ x, y, r: P.bushR });
+    }
+    for (let cy = 0; cy < GY; cy++) for (let cx = 0; cx < GX; cx++) {
+      const x = (cx + 0.5) * CELL, y = (cy + 0.5) * CELL, i = cy * GX + cx;
+      for (const b of S.bushes) if (Math.hypot(b.x - x, b.y - y) < b.r) S.block[i] = 1;
+      for (const b of S.ponds) if (Math.hypot(b.x - x, b.y - y) < b.r0 + 10) S.block[i] = 1;
+      if (!S.block[i] && rnd() < P.grassStart) { S.grass[i] = 1; S.n.g++; }
+    }
+
+    function inBush(x, y) { for (const b of S.bushes) if ((b.x - x) * (b.x - x) + (b.y - y) * (b.y - y) < b.r * b.r) return true; return false; }
+    function clampPos(a) { a.x = Math.max(12, Math.min(W - 12, a.x)); a.y = Math.max(12, Math.min(H - 12, a.y)); }
+    function edgeSpot() { const side = Math.floor(rnd() * 4); return [side === 0 ? 30 : side === 1 ? W - 30 : rnd() * W, side === 2 ? 30 : side === 3 ? H - 30 : rnd() * H]; }
+    function isAI(a) { return a.pid == null || !!S.ai[a.pid]; }
+
+    /* ---------- 時間・季節・気温 ---------- */
+    function envAt(t) {
+      const day = Math.min(P.days - 1, Math.floor(t / P.dayLen)), f = Math.min(1, (t - day * P.dayLen) / P.dayLen);
+      const season = Math.min(3, Math.floor(day / P.perSeason)) % 4, light = lightAt(f), id = S.ev.id;
+      let temp = P.seasonTemp[season] + P.dayTemp * Math.cos((f - 0.3) * 6.2832);
+      if (id === 'heat') temp += 7; else if (id === 'drought') temp += 4; else if (id === 'cold') temp -= 10; else if (id === 'snow') temp -= 4; else if (id === 'rain' || id === 'flood') temp -= 2;
+      let grassMul = P.seasonGrass[season];
+      if (id === 'drought') grassMul *= 0.4; else if (id === 'rain') grassMul *= 2.5; else if (id === 'flood') grassMul *= 1.6; else if (id === 'snow') grassMul = 0; else if (id === 'heat') grassMul *= 0.7;
+      const ecto = Math.max(P.ectoLo, Math.min(1, (temp + 3) / 18));
+      return { day, f, season, light, night: light < 0.3, temp, grassMul, ecto,
+        thirst: 1 + Math.max(0, temp - P.heatFrom) * P.heatK, cold: 1 + Math.max(0, P.coldFrom - temp) * P.coldK, snow: id === 'snow' };
+    }
+    S.env = envAt(0);
+
+    function addAnimal(kind, x, y, pid, energy) {
+      const a = { id: S.nextId++, k: kind, x, y, e: energy, w: 70 + rnd() * 25, m: 0, cd: 0, alive: true, pid: pid == null ? null : pid,
+        hd: rnd() * 6.283, hdT: 0, bush: false, born: S.t, safe: 0, sick: 0, imm: false, line: false, hc: null, hT: -9, wet: false, dr: false, dorm: false, in: null };
+      clampPos(a); a.bush = !!SP[kind].hide && inBush(a.x, a.y);
+      S.animals.push(a); S.n[kind]++;
+      if (S.t > 0) S.events.push({ e: 'birth', x: a.x, y: a.y, k: kind });
+      return a;
+    }
+    function animalOf(pid) { const p = S.players[pid]; if (!p || p.dead) return null; for (const a of S.animals) if (a.id === p.aid) return a; return null; }
+    function newPlayer(pid) { return { pid, aid: null, dead: true, nextAt: 0, since: 0, life: null, prev: null, kind: null, lives: 0, kids: 0, cleared: {}, total: 0, best: 0, ate: 0, deaths: {}, waitT: 0, t0: 0, grew: false }; }
+
+    /* 次の命の種: まだクリアしていない種を先に、その中で 数／ねらい がいちばん小さい種。直前と同じ種は避ける。冬は変温の種を避ける */
+    function isCleared(p, life) { return life === 'chick' ? !!p.cleared.hawk : !!p.cleared[life]; }
+    function pickLife(p) {
+      let c = LIVES.filter(k => k !== p.prev);
+      if (S.env.ecto < 0.6) { const c2 = c.filter(k => !SP[k].ecto); if (c2.length) c = c2; }
+      const un = c.filter(k => !isCleared(p, k)), pool = un.length ? un : c;
+      let best = pool[0], bv = 1e9;
+      for (const k of pool) { const v = S.n[k] / SP[k].target + rnd() * 0.02; if (v < bv) { bv = v; best = k; } }
+      return best;
+    }
+    function dangerAt(k, x, y) { // 天敵・火・人からの近さ（遠いほど大きい）
+      let nd = 1e9;
+      for (const b of S.animals) if (b.alive && predOf[k].indexOf(b.k) >= 0) { const q = Math.hypot(b.x - x, b.y - y); if (q < nd) nd = q; }
+      for (const h of S.humans) { const q = Math.hypot(h.x - x, h.y - y); if (q < nd) nd = q; }
+      const ci = Math.floor(y / CELL) * GX + Math.floor(x / CELL); if (S.fire[ci] > 0) nd = 0;
+      for (const b of S.ponds) if (Math.hypot(b.x - x, b.y - y) < b.r + 20) nd = Math.min(nd, 60);
+      return nd;
+    }
+    function startLife(p, x, y) {
+      const k = pickLife(p);
+      if (x == null) {
+        const cpus = S.animals.filter(a => a.alive && a.pid == null && a.k === k);
+        let bd = -1;
+        for (let i = 0; i < 8; i++) {
+          let cx, cy;
+          if (cpus.length) { const c = cpus[Math.floor(rnd() * cpus.length)], ang = rnd() * 6.283, d = 70 + rnd() * 60; cx = c.x + Math.cos(ang) * d; cy = c.y + Math.sin(ang) * d; }
+          else { const e = edgeSpot(); cx = e[0]; cy = e[1]; }
+          cx = Math.max(12, Math.min(W - 12, cx)); cy = Math.max(12, Math.min(H - 12, cy));
+          const nd = dangerAt(k, cx, cy);
+          if (nd > bd) { bd = nd; x = cx; y = cy; }
+          if (nd > 400) break;
+        }
+      }
+      if (p.lives > 0 || S.t > 0) p.waitT += S.t - p.since;
+      const a = addAnimal(k, x, y, p.pid, SP[k].born);
+      a.safe = P.safe; a.w = 85;
+      p.aid = a.id; p.dead = false; p.kind = k; p.life = k; p.prev = k; p.lives++; p.t0 = S.t; p.grew = false;
+      S.events.push({ e: 'born', pid: p.pid, k, x: a.x, y: a.y, id: a.id });
+      return a;
+    }
+    function endLife(p, a, how) {
+      const len = S.t - p.t0;
+      p.total += len; p.best = Math.max(p.best, len);
+      S.lifeLog.push({ pid: p.pid, life: p.life, end: how, len, grew: p.grew, k: a ? a.k : p.kind, day: S.env.day, season: S.env.season, ev: S.ev.id });
+    }
+
+    // 最初の配置
+    const pids = (opts.players || []).slice();
+    for (const pid of pids) S.players[pid] = newPlayer(pid);
+    const spot = () => { for (let i = 0; i < 30; i++) { const x = 80 + rnd() * (W - 160), y = 80 + rnd() * (H - 160); let ok = true; for (const b of S.ponds) if (Math.hypot(b.x - x, b.y - y) < b.r0 + 30) ok = false; if (ok) return [x, y]; } return [W / 2, H / 2]; };
+    for (const pid of pids) { const s = spot(); startLife(S.players[pid], s[0], s[1]); }
+    for (const k of KINDS) while (S.n[k] < SP[k].target) { const s = spot(); addAnimal(k, s[0], s[1], null, 55 + rnd() * 30); }
+    S.events.length = 0;
+    rebuild();
+
+    function kill(a, cause) {
+      if (!a.alive) return;
+      a.alive = false; S.n[a.k]--;
+      S.deaths[cause] = (S.deaths[cause] || 0) + 1;
+      if (cause !== 'eaten') S.events.push({ e: 'die', x: a.x, y: a.y, k: a.k, cause });
+      if (a.pid != null) {
+        const p = S.players[a.pid];
+        endLife(p, a, cause);
+        p.dead = true; p.aid = null; p.since = S.t; p.nextAt = S.t + P.deadWait;
+        p.deaths[cause] = (p.deaths[cause] || 0) + 1;
+        S.events.push({ e: 'dead', pid: a.pid, cause, k: a.k, x: a.x, y: a.y });
+      }
+    }
+    function eat(a, t) {
+      const sp = SP[a.k];
+      kill(t, 'eaten'); a.e = Math.min(100, a.e + sp.gain); a.w = Math.min(100, a.w + P.wPrey); a.m++; a.cd = sp.eatCd;
+      if (a.pid != null) S.players[a.pid].ate++;
+      S.events.push({ e: 'catch', x: t.x, y: t.y, by: a.pid, k: t.k });
+    }
+    function canEat(a, t) { return t.alive && t !== a && preyOf[a.k].indexOf(t.k) >= 0 && !t.bush && !t.dorm && t.safe <= 0; }
+    function childOf(par, kind) {
+      const ang = rnd() * 6.283, d = 40 + rnd() * 40;
+      const c = addAnimal(kind, par.x + Math.cos(ang) * d, par.y + Math.sin(ang) * d, null, SP[kind].born);
+      if (par.line) { c.line = true; S.lineBorn++; }
+      return c;
+    }
+    function infect(a) { if (a.sick > 0 || a.imm) return false; a.sick = P.sickTime; if (a.pid != null) S.events.push({ e: 'sick', pid: a.pid }); return true; }
+
+    /* ---------- 日の始まりと出来事 ---------- */
+    function pickEvent(season) {
+      let tot = 0; const ids = Object.keys(EVENTS).filter(id => id === 'calm' || id !== S.ev.id);
+      for (const id of ids) tot += EVENTS[id].w[season];
+      let r = rnd() * tot;
+      for (const id of ids) { r -= EVENTS[id].w[season]; if (r <= 0) return id; }
+      return 'calm';
+    }
+    function startDay(d) {
+      S.day = d;
+      const season = Math.min(3, Math.floor(d / P.perSeason)) % 4;
+      const forced = opts.events && opts.events[d];
+      const id = d === 0 ? 'calm' : forced || pickEvent(season);
+      S.ev = { id, t0: S.t, day: d };
+      S.humans.length = 0;
+      if (id === 'fire') S.ev.igniteAt = S.t + P.fireAt;
+      else if (id === 'disease') {
+        let bk = null, bv = 0;
+        for (const k of KINDS) { if (S.n[k] < 4) continue; const v = S.n[k] / SP[k].target + rnd() * 0.05; if (v > bv) { bv = v; bk = k; } }
+        if (bk) { const list = S.animals.filter(a => a.alive && a.k === bk && a.pid == null); let n = Math.ceil(S.n[bk] * P.sickShare); while (n-- > 0 && list.length) infect(list.splice(Math.floor(rnd() * list.length), 1)[0]); S.ev.k = bk; }
+      } else if (id === 'hunt' || id === 'mow') {
+        const horiz = rnd() < 0.6, rev = rnd() < 0.5, n = id === 'hunt' ? P.hunterN : P.mowerN, gap = id === 'hunt' ? 330 : 150;
+        const span = horiz ? H : W, c0 = 200 + rnd() * (span - 400 - gap * (n - 1));
+        for (let i = 0; i < n; i++) {
+          const c = c0 + i * gap, h = { type: id === 'hunt' ? 'hunter' : 'mower', x: 0, y: 0, dx: 0, dy: 0, aim: 0, aimT: 0, cd: 1 + i * 0.4, id: 'h' + d + '_' + i };
+          if (horiz) { h.x = rev ? W + 20 : -20; h.y = c; h.dx = rev ? -1 : 1; } else { h.y = rev ? H + 20 : -20; h.x = c; h.dy = rev ? -1 : 1; }
+          S.humans.push(h);
+        }
+      }
+      S.evLog.push({ day: d, season, id });
+      S.events.push({ e: 'day', day: d, season, id, k: S.ev.k });
+    }
+    function igniteCell(i) { if (!S.grass[i] || S.fire[i] > 0) return false; S.grass[i] = 0; S.n.g--; S.fire[i] = P.fireBurn; S.fireN++; S.burnt++; return true; }
+
+    function noise(a, b) { let h = Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+    function nearestGrass(a) {
+      const cx = Math.floor(a.x / CELL), cy = Math.floor(a.y / CELL);
+      let best = null, bd = 1e18;
+      for (let r = 0; r <= 7; r++) {
+        if (best && r > 3) break;
+        for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
+          if (x < 0 || y < 0 || x >= GX || y >= GY) continue;
+          if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r) continue;
+          if (!S.grass[y * GX + x]) continue;
+          const px = (x + 0.5) * CELL, py = (y + 0.5) * CELL, d = Math.hypot(px - a.x, py - a.y) + noise(a.id, y * GX + x) * 130;
+          if (d < bd) { bd = d; best = [px, py]; }
+        }
+      }
+      return best;
+    }
+    function sep(a, d) {
+      let sx = 0, sy = 0;
+      for (const b of S.by[a.k]) {
+        if (b === a || !b.alive || b.k !== a.k) continue;
+        const dx = a.x - b.x, dy = a.y - b.y, q = dx * dx + dy * dy;
+        if (q < 3600 && q > 0.01) { const l = Math.sqrt(q); sx += dx / l * (60 - l) / 60; sy += dy / l * (60 - l) / 60; }
+      }
+      const x = d[0] + sx, y = d[1] + sy, l = Math.hypot(x, y);
+      return l > 1 ? [x / l, y / l] : [x, y];
+    }
+    function wander(a, dt) {
+      a.hdT -= dt;
+      if (a.hdT <= 0) { a.hd = rnd() * 6.283; a.hdT = 1 + rnd() * 2; }
+      if (a.x < 60) a.hd = 0; else if (a.x > W - 60) a.hd = Math.PI;
+      if (a.y < 60) a.hd = Math.PI / 2; else if (a.y > H - 60) a.hd = -Math.PI / 2;
+      return [Math.cos(a.hd), Math.sin(a.hd)];
+    }
+    function away(a, th) {
+      let dx = a.x - th.x, dy = a.y - th.y;
+      if ((a.x < 40 && dx < 0) || (a.x > W - 40 && dx > 0)) { dx = 0; if (Math.abs(dy) < 1) dy = a.y < H / 2 ? 1 : -1; }
+      if ((a.y < 40 && dy < 0) || (a.y > H - 40 && dy > 0)) { dy = 0; if (Math.abs(dx) < 1) dx = a.x < W / 2 ? 1 : -1; }
+      const l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l];
+    }
+    function toward(a, x, y) { const dx = x - a.x, dy = y - a.y, l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; }
+    function nearBush(a, max, th) {
+      let bb = null, bdd = max;
+      for (const b of S.bushes) { const d = Math.hypot(b.x - a.x, b.y - a.y); if (d < bdd && (!th || Math.hypot(b.x - th.x, b.y - th.y) > d)) { bdd = d; bb = b; } }
+      return bb;
+    }
+    /* CPU の頭。向き（長さ1以下）を返す */
+    function think(a, dt) {
+      const sp = SP[a.k], E = S.env, nightK = E.night ? sp.night : 1;
+      // 火: 近くで燃えているマスから離れる
+      if (S.fireN > 0) {
+        const cx = Math.floor(a.x / CELL), cy = Math.floor(a.y / CELL); let fx = 0, fy = 0, n = 0;
+        for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 3; x <= cx + 3; x++) { if (x < 0 || y < 0 || x >= GX || y >= GY) continue; if (S.fire[y * GX + x] > 0) { fx += (x + 0.5) * CELL; fy += (y + 0.5) * CELL; n++; } }
+        if (n) return away(a, { x: fx / n, y: fy / n });
+      }
+      // 深い水（大雨のとき）から出る
+      if (a.deep) { const b = a.deep; return away(a, b); }
+      // 天敵と人
+      let th = null, bd = 1e18, human = false;
+      if (predOf[a.k].length) {
+        const fear = (sp.fear || sp.sight) * nightK; bd = fear * fear;
+        for (const pk of predOf[a.k]) for (const b of S.by[pk]) {
+          if (!b.alive || b.k !== pk) continue;
+          const d = (b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y);
+          if (d < bd) { bd = d; th = b; }
+        }
+      }
+      for (const h of S.humans) {
+        if (!(h.type === 'hunter' ? sp.shot : sp.mow)) continue;
+        const d = (h.x - a.x) * (h.x - a.x) + (h.y - a.y) * (h.y - a.y), f = P.humanFear * (h.type === 'hunter' ? 1.3 : 1);
+        if (d < f * f && (!th || d < bd)) { bd = d; th = h; human = true; }
+      }
+      if (th && a.safe <= 0) {
+        const inB = inBush(a.x, a.y);
+        if ((sp.hide || human) && inB && a.e > 18 && a.w > 12) return [0, 0];
+        if (sp.hide || human) { const bb = nearBush(a, 380, th); if (bb) return toward(a, bb.x, bb.y); }
+        return away(a, th);
+      }
+      // 冬眠: 変温の生物は、寒いと茂みへ行って動かない
+      if (sp.ecto && E.ecto <= P.dormAt) { if (a.dorm) return [0, 0]; const bb = nearBush(a, 900); if (bb) return toward(a, bb.x, bb.y); }
+      // 水
+      if (a.w < P.thirstAt || (a.dr && a.w < 92)) {
+        let bp = null, bpd = 1e18;
+        for (const b of S.ponds) { if (b.lv < 0.08) continue; const d = Math.hypot(b.x - a.x, b.y - a.y) - b.r; if (d < bpd) { bpd = d; bp = b; } }
+        if (bp) { if (bpd < 12) return [0, 0]; return toward(a, bp.x, bp.y); }
+      }
+      // 夜は休む
+      if (sp.roost && E.night) return [0, 0];
+      if (herb[a.k]) {
+        const g = nearestGrass(a);
+        if (g) { const dx = g[0] - a.x, dy = g[1] - a.y, l = Math.hypot(dx, dy); return l < 4 ? [0, 0] : [dx / l, dy / l]; }
+        return wander(a, dt);
+      }
+      if (a.cd > 0.3 || a.e > (a.pid == null ? sp.cpuFull || sp.full : sp.full)) return wander(a, dt);
+      a.tgT = (a.tgT || 0) - dt;
+      let pr = null;
+      if (a.tgT > 0 && a.tg && canEat(a, a.tg)) pr = a.tg;
+      if (!pr) {
+        let bd2 = 1e18; const sight = sp.sight * nightK;
+        for (const qk of preyOf[a.k]) for (const b of S.by[qk]) {
+          if (!canEat(a, b)) continue;
+          const d0 = Math.hypot(b.x - a.x, b.y - a.y); if (d0 > sight) continue;
+          const d = d0 * (0.6 + 0.8 * noise(a.id, b.id)) * (1 + P.prefer * preyOf[a.k].indexOf(b.k)); if (d < bd2) { bd2 = d; pr = b; }
+        }
+        a.tg = pr; a.tgT = 1.5;
+      }
+      if (pr) return toward(a, pr.x, pr.y);
+      return wander(a, dt);
+    }
+    function speedOf(a) {
+      const sp = SP[a.k], E = S.env;
+      let v = sp.speed;
+      if (sp.bushSlow && inBush(a.x, a.y)) v *= sp.bushSlow;
+      if (sp.ecto) v *= E.ecto;
+      if (a.sick > 0) v *= P.sickSlow;
+      if (a.wet && !sp.fly) v *= P.wadeSlow;
+      if (E.snow && !sp.fly) v *= P.snowSlow;
+      return v;
+    }
+
+    S.step = function (dt) {
+      if (S.over) return;
+      S.t += dt;
+      const d0 = Math.min(P.days - 1, Math.floor(S.t / P.dayLen));
+      if (d0 !== S.day && S.t < P.dur) startDay(d0);
+      rebuild();
+      const E = S.env = envAt(S.t), ev = S.ev, G = S.grass;
+      // 水場の水位
+      for (const b of S.ponds) {
+        let tg = P.seasonPond[E.season], sp = 0.03;
+        if (ev.id === 'drought') tg = P.droughtLv; else if (ev.id === 'rain') tg = P.rainLv; else if (ev.id === 'flood') { tg = S.t - ev.t0 < P.floodPeak ? P.floodLv : 1.2; sp = P.floodRise; }
+        b.lv += Math.max(-sp * dt, Math.min(sp * dt, tg - b.lv)); b.r = b.r0 * Math.sqrt(b.lv);
+      }
+      // 火
+      if (ev.id === 'fire' && ev.igniteAt != null && S.t >= ev.igniteAt) {
+        ev.igniteAt = null; ev.fireUntil = S.t + P.fireDur;
+        for (let i = 0; i < 60; i++) { const cx = 4 + Math.floor(rnd() * (GX - 8)), cy = 4 + Math.floor(rnd() * (GY - 8)); if (igniteCell(cy * GX + cx)) { S.events.push({ e: 'fire', x: (cx + 0.5) * CELL, y: (cy + 0.5) * CELL }); break; } }
+      }
+      if (S.fireN > 0) {
+        const spread = ev.id === 'fire' && ev.fireUntil != null && S.t < ev.fireUntil, pr = P.fireSpread * dt, add = [];
+        for (let i = 0; i < NC; i++) {
+          if (S.fire[i] <= 0) continue;
+          if (spread) { const x = i % GX, y = (i - x) / GX;
+            if (x > 0 && G[i - 1] && rnd() < pr) add.push(i - 1); if (x < GX - 1 && G[i + 1] && rnd() < pr) add.push(i + 1);
+            if (y > 0 && G[i - GX] && rnd() < pr) add.push(i - GX); if (y < GY - 1 && G[i + GX] && rnd() < pr) add.push(i + GX); }
+          S.fire[i] -= dt; if (S.fire[i] <= 0) { S.fire[i] = 0; S.fireN--; S.ash[i] = P.ashTime; }
+        }
+        for (const i of add) igniteCell(i);
+      }
+      // 草
+      const pr = P.grassRegrow * dt * E.grassMul, born = [];
+      for (let i = 0; i < NC; i++) {
+        if (S.ash[i] > 0) { S.ash[i] -= dt; continue; }
+        if (G[i] || S.block[i] || S.fire[i] > 0 || pr <= 0) continue;
+        const x = i % GX, y = (i - x) / GX; let nb = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < GX && yy < GY && G[yy * GX + xx]) nb++; }
+        if (rnd() < pr * (P.grassSelf + (1 - P.grassSelf) * nb / 8)) born.push(i);
+      }
+      for (const i of born) { G[i] = 1; S.n.g++; }
+      // 人（狩猟・草刈り）
+      for (let hi = S.humans.length - 1; hi >= 0; hi--) {
+        const h = S.humans[hi];
+        if (h.type === 'hunter') {
+          h.cd -= dt;
+          if (h.aim) {
+            h.aimT -= dt;
+            let t = null; for (const b of S.animals) if (b.id === h.aim) { t = b; break; }
+            if (!t || !t.alive || inBush(t.x, t.y) || Math.hypot(t.x - h.x, t.y - h.y) > P.hunterRange * 1.25) { h.aim = 0; h.cd = 1; }
+            else if (h.aimT <= 0) { S.events.push({ e: 'shot', x: t.x, y: t.y, hx: h.x, hy: h.y }); kill(t, 'shot'); h.aim = 0; h.cd = P.shotCd; }
+          } else {
+            h.x += h.dx * P.hunterSpeed * dt; h.y += h.dy * P.hunterSpeed * dt;
+            if (h.cd <= 0 && E.light > 0.3) {
+              let t = null, bd = P.hunterRange * P.hunterRange;
+              for (const b of S.animals) { if (!b.alive || !SP[b.k].shot || b.safe > 0 || b.dorm) continue; const d = (b.x - h.x) * (b.x - h.x) + (b.y - h.y) * (b.y - h.y); if (d < bd && !inBush(b.x, b.y)) { bd = d; t = b; } }
+              if (t) { h.aim = t.id; h.aimT = P.aimTime; S.events.push({ e: 'aim', id: t.id, pid: t.pid, hx: h.x, hy: h.y }); }
+            }
+          }
+        } else {
+          h.x += h.dx * P.mowerSpeed * dt; h.y += h.dy * P.mowerSpeed * dt;
+          const cx = Math.floor(h.x / CELL), cy = Math.floor(h.y / CELL);
+          for (let q = -1; q <= 1; q++) { const x = cx + (h.dx ? 0 : q), y = cy + (h.dx ? q : 0); if (x < 0 || y < 0 || x >= GX || y >= GY) continue; const i = y * GX + x; if (G[i]) { G[i] = 0; S.n.g--; } if (!S.block[i]) S.ash[i] = Math.max(S.ash[i], P.mowAsh); }
+          for (const b of S.animals) if (b.alive && SP[b.k].mow && b.safe <= 0 && Math.hypot(b.x - h.x, b.y - h.y) < P.mowerR && !inBush(b.x, b.y)) kill(b, 'mow');
+        }
+        if (h.x < -60 || h.y < -60 || h.x > W + 60 || h.y > H + 60) S.humans.splice(hi, 1);
+      }
+      // 動く・水分・体力
+      const crowd = {}; for (const k of KINDS) crowd[k] = S.n[k] > SP[k].target * P.crowdAt;
+      const flood = ev.id === 'flood';
+      for (const a of S.animals) {
+        if (!a.alive) continue;
+        const sp = SP[a.k], ai = isAI(a);
+        let d = ai ? sep(a, think(a, dt)) : (a.in || [0, 0]);
+        if (!ai) { const l = Math.hypot(d[0], d[1]); if (l > 1) d = [d[0] / l, d[1] / l]; }
+        const v = speedOf(a);
+        a.x += d[0] * v * dt; a.y += d[1] * v * dt; clampPos(a);
+        const inB = inBush(a.x, a.y);
+        a.bush = !!sp.hide && inB;
+        a.dorm = !!sp.ecto && E.ecto <= P.dormAt && inB;
+        // 水場
+        a.wet = false; a.dr = false; a.deep = null;
+        for (const b of S.ponds) {
+          if (b.lv < 0.08) continue;
+          const q = Math.hypot(b.x - a.x, b.y - a.y);
+          if (q < b.r + 28) { a.dr = a.w < 99; a.w = Math.min(100, a.w + P.drink * dt); if (q < b.r) a.wet = true;
+            if (flood && b.lv > 1.25 && q < b.r - 35 && !sp.fly && !sp.swim) { a.deep = b; a.e -= P.drownDmg * dt; a.hc = 'drown'; a.hT = S.t; } }
+        }
+        // 火
+        const ci = Math.floor(a.y / CELL) * GX + Math.floor(a.x / CELL);
+        if (S.fire[ci] > 0 && a.safe <= 0 && !a.wet) { a.e -= P.fireDmg * dt; a.hc = 'fire'; a.hT = S.t; }
+        // 体力と水分の減り
+        let dr = sp.drain;
+        if (a.pid == null && crowd[a.k]) dr *= P.crowdDrain;
+        if (sp.ecto) dr *= E.ecto; else dr *= E.cold;
+        if (a.dorm) dr *= 0.2;
+        if (sp.roost && E.night) dr *= P.roostDrain;
+        if (a.sick > 0) dr *= P.sickDrain;
+        a.e -= dr * dt;
+        a.w -= P.wDrain * sp.wd * E.thirst * (inB ? P.shade : 1) * (a.dorm ? 0.2 : 1) * dt;
+        a.cd -= dt; if (a.safe > 0) a.safe -= dt;
+      }
+      // 感染症
+      S.sickAcc += dt;
+      for (const a of S.animals) {
+        if (!a.alive || a.sick <= 0) continue;
+        a.sick -= dt; if (a.sick <= 0) { a.sick = 0; a.imm = true; if (a.pid != null) S.events.push({ e: 'well', pid: a.pid }); continue; }
+        const pr2 = P.sickRate * dt;
+        for (const b of S.by[a.k]) { if (!b.alive || b.k !== a.k || b.sick > 0 || b.imm || b.safe > 0) continue; const dx = b.x - a.x, dy = b.y - a.y; if (dx * dx + dy * dy < P.sickR * P.sickR && rnd() < pr2) infect(b); }
+      }
+      if (S.sickAcc >= 1) { S.sickAcc -= 1; for (const k of KINDS) if (crowd[k] && rnd() < P.sickCrowd) { const list = S.animals.filter(a => a.alive && a.k === k && a.pid == null && !a.imm && a.sick <= 0); if (list.length) infect(list[Math.floor(rnd() * list.length)]); } }
+      // 食べる
+      for (const a of S.animals) {
+        if (!a.alive || a.cd > 0) continue;
+        const sp = SP[a.k], ai = isAI(a);
+        if (a.e > (a.pid == null && sp.cpuFull ? sp.cpuFull : sp.full)) continue;
+        if (ai && sp.roost && E.night) continue;
+        if (herb[a.k]) {
+          const i = Math.floor(a.y / CELL) * GX + Math.floor(a.x / CELL);
+          if (G[i]) { G[i] = 0; S.n.g--; a.e = Math.min(100, a.e + sp.gain * (E.snow ? P.snowGain : 1)); a.w = Math.min(100, a.w + P.wGrass); a.m++; a.cd = sp.eatCd; if (a.pid != null) { S.players[a.pid].ate++; S.events.push({ e: 'graze', pid: a.pid, x: a.x, y: a.y }); } }
+        } else {
+          let best = null, bd = P.reach * P.reach;
+          for (const qk of preyOf[a.k]) for (const b of S.by[qk]) { if (!canEat(a, b)) continue; const d = (b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y); if (d < bd) { bd = d; best = b; } }
+          if (best) eat(a, best);
+        }
+      }
+      // 死・成長・繁殖
+      for (const a of S.animals.slice()) {
+        if (!a.alive) continue;
+        const sp = SP[a.k];
+        if (a.w <= 0) { kill(a, 'thirst'); continue; }
+        if (a.e <= 0) { kill(a, S.t - a.hT < 1.5 ? a.hc : a.sick > 0 ? 'sick' : (!sp.ecto && E.temp < 4 ? 'cold' : 'starve')); continue; }
+        if (sp.grow) {
+          if (a.m >= sp.growN && (a.pid != null || S.n[sp.grow] < SP[sp.grow].target * P.breedBelow)) {
+            S.n[a.k]--; a.k = sp.grow; S.n[a.k]++; a.m = 0; a.bush = false;
+            if (a.pid != null) { const p = S.players[a.pid]; p.cleared.chick = 1; p.kind = a.k; p.grew = true; S.events.push({ e: 'grow', pid: a.pid, k: a.k, x: a.x, y: a.y, id: a.id }); }
+            S.events.push({ e: 'grown', x: a.x, y: a.y });
+          }
+          continue;
+        }
+        const ck = sp.child || a.k;
+        if (a.pid != null) {
+          if (a.m >= sp.reproN) {
+            const p = S.players[a.pid];
+            a.line = true;
+            if (S.n[ck] < SP[ck].target * P.kidCap) childOf(a, ck); else S.lineBorn++;
+            p.kids++; p.cleared[a.k] = 1;
+            endLife(p, a, 'clear');
+            S.events.push({ e: 'clear', pid: a.pid, k: a.k, n: p.kids, x: a.x, y: a.y });
+            p.dead = true; p.aid = null; p.since = S.t; p.nextAt = S.t + P.clearWait;
+            a.pid = null; a.m = 0; a.in = null;
+          }
+        } else if (a.m >= sp.cpuN && S.n[ck] < SP[ck].target * P.breedBelow) { childOf(a, ck); a.m = 0; }
+      }
+      // 自動の移入
+      for (const k of KINDS) {
+        if (S.n[k] < SP[k].target * P.lowAt && S.t - S.immAt[k] >= P.immEvery) {
+          const e = edgeSpot(); addAnimal(k, e[0], e[1], null, 80); S.immAt[k] = S.t; S.immN[k]++;
+        }
+      }
+      // 次の命
+      for (const pid in S.players) { const p = S.players[pid]; if (p.dead && S.t >= p.nextAt) startLife(p); }
+      if (S.t >= P.dur) {
+        S.over = true;
+        for (const pid in S.players) { const p = S.players[pid]; if (p.dead) p.waitT += S.t - p.since; else endLife(p, animalOf(pid), 'time'); }
+      }
+    };
+    S.input = function (pid, dx, dy) { const a = animalOf(pid); if (a) a.in = [dx, dy]; };
+    S.lineAlive = function () { let n = 0; for (const a of S.animals) if (a.alive && a.line) n++; return n; };
+    S.sickCount = function () { const o = {}; for (const a of S.animals) if (a.alive && a.sick > 0) o[a.k] = (o[a.k] || 0) + 1; return o; };
+    S.animalOf = animalOf; S.inBush = inBush; S.think = think; S.speedOf = speedOf; S.herb = herb; S.preyOf = preyOf; S.predOf = predOf;
+    return S;
+  }
+
+  return { create, DEF, W, H, CELL, GX, GY, KINDS, LIVES, SEASONS, EVENTS, lightAt };
+});
+</script>
+<script>/* 生存圏 ソロの見た目（生存圏 v1 の写し。field に hooks を足しただけ）。盤・動物・演出・数の棒を描く。ルールも通信も知らない。
+   動物は見下ろしで、右向き（+x）に描いたものを進む向きへ回す。絵は全部ここの線と面で、画像は使っていない。 */
+(function (root) {
+  const TAU = Math.PI * 2;
+  const LINE = '#2a2018';
+  const C = {
+    soil: '#8b7751', soilD: '#7a6845', grass: '#73b143', grassL: '#93cc5f', grassD: '#568f31',
+    bush: '#34743a', bushL: '#4a9450', bushD: '#234f29',
+    k: { g: '#73b143', bug: '#d9e24a', mouse: '#b4aca2', rabbit: '#f3ecdc', snake: '#e2703a', chick: '#f5df8f', hawk: '#b0703a' },
+  };
+  const col = k => C.k[k];
+  const el = (c, x, y, rx, ry, rot) => { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, TAU); };
+  const ink = (c, fill, lw) => { c.fillStyle = fill; c.fill(); c.strokeStyle = LINE; c.lineWidth = lw || 2.4; c.lineJoin = 'round'; c.stroke(); };
+  const dot = (c, x, y, r, fill) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = fill; c.fill(); };
+  /* 太い線を、ふちつきで引く（足・尾・ヘビの体） */
+  const rope = (c, pts, w, fill) => {
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    for (const [lw, st] of [[w + 4.4, LINE], [w, fill]]) { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.lineWidth = lw; c.strokeStyle = st; c.stroke(); }
+  };
+
+  /* ---------- 動物（原点が体のまん中・右向き・p は歩きの位相） ---------- */
+  const DRAW = {
+    rabbit(c, p) {
+      const s = Math.sin(p);
+      el(c, -19, 0, 6, 6); ink(c, '#ffffff');
+      el(c, -9 + s * 3, 11, 8, 4.2); ink(c, '#e4dcc8'); el(c, -9 - s * 3, -11, 8, 4.2); ink(c, '#e4dcc8');
+      el(c, -2, 0, 17, 12 + Math.abs(s) * 1.2); ink(c, '#f3ecdc');
+      el(c, 3, -7, 12, 4.2, 0.42 + s * 0.08); ink(c, '#f3ecdc'); el(c, 3, 7, 12, 4.2, -0.42 - s * 0.08); ink(c, '#f3ecdc');
+      el(c, 2, -7, 8, 2, 0.42 + s * 0.08); c.fillStyle = '#f0b7b0'; c.fill(); el(c, 2, 7, 8, 2, -0.42 - s * 0.08); c.fill();
+      el(c, 13, 0, 9.5, 8.5); ink(c, '#f8f2e4');
+      dot(c, 16, -4.2, 1.7, LINE); dot(c, 16, 4.2, 1.7, LINE); dot(c, 22, 0, 1.8, '#e58e8e');
+    },
+    hawk(c, p) {
+      const f = 0.8 + 0.2 * Math.cos(p * 1.3);
+      c.beginPath(); c.moveTo(-12, 0); c.lineTo(-29, -9); c.lineTo(-32, 0); c.lineTo(-29, 9); c.closePath(); ink(c, '#7a4b25');
+      for (const s of [-1, 1]) {
+        c.beginPath(); c.moveTo(8, s * 4); c.quadraticCurveTo(12, s * 30 * f, -4, s * 38 * f); c.lineTo(-13, s * 30 * f); c.quadraticCurveTo(-7, s * 14, -9, s * 4); c.closePath(); ink(c, '#b0703a');
+        c.strokeStyle = '#6f4421'; c.lineWidth = 2; for (const t of [0.45, 0.65, 0.85]) { c.beginPath(); c.moveTo(-2 - t * 5, s * (8 + t * 26) * f); c.lineTo(-9 - t * 3, s * (5 + t * 24) * f); c.stroke(); }
+      }
+      el(c, 0, 0, 15, 8.5); ink(c, '#c08045');
+      el(c, 13, 0, 7.5, 6.5); ink(c, '#efe7d4');
+      c.beginPath(); c.moveTo(19, -2.8); c.lineTo(26, 0); c.lineTo(19, 2.8); c.closePath(); ink(c, '#f2b632', 1.8);
+      dot(c, 14.5, -3.2, 1.5, LINE); dot(c, 14.5, 3.2, 1.5, LINE);
+    },
+    /* バッタ: 黄緑の細長い体・「く」の字の大きい後ろ足・触角 */
+    bug(c, p) {
+      const s = Math.sin(p * 1.4) * 2.5;
+      for (const q of [-1, 1]) {
+        rope(c, [[-3, q * 4], [-14 - s * q, q * 15], [3 - s * q, q * 18]], 3.4, '#8fb82a');      // 後ろ足
+        rope(c, [[7, q * 4], [11 + s * q * 0.6, q * 10]], 2, '#8fb82a');                           // 前足
+      }
+      c.beginPath(); c.moveTo(-20, 0); c.quadraticCurveTo(-6, -8.5, 10, -5); c.lineTo(10, 5); c.quadraticCurveTo(-6, 8.5, -20, 0); c.closePath(); ink(c, '#d9e24a');
+      c.strokeStyle = '#9fb22e'; c.lineWidth = 1.8; c.beginPath(); c.moveTo(-15, 0); c.lineTo(6, 0); c.stroke();
+      el(c, 13, 0, 6.5, 6); ink(c, '#bfd53a');
+      dot(c, 15, -4, 2, LINE); dot(c, 15, 4, 2, LINE);
+      c.strokeStyle = LINE; c.lineWidth = 1.6; c.lineCap = 'round';
+      for (const q of [-1, 1]) { c.beginPath(); c.moveTo(18, q * 2); c.quadraticCurveTo(24, q * 4, 27, q * 10); c.stroke(); }
+    },
+    /* ネズミ: 灰色の丸い体・丸い耳・長い尾・とがった鼻 */
+    mouse(c, p) {
+      const s = Math.sin(p);
+      rope(c, [[-13, 0], [-20, s * 3], [-27, -s * 3], [-34, s * 2]], 2.2, '#e7a9a4');               // 尾
+      el(c, -5 + s * 2.5, 9, 4.5, 2.6); ink(c, '#8f877d', 2); el(c, -5 - s * 2.5, -9, 4.5, 2.6); ink(c, '#8f877d', 2);
+      el(c, -2, 0, 13, 9.5); ink(c, '#b4aca2');
+      c.beginPath(); c.moveTo(6, -7.5); c.quadraticCurveTo(17, -6, 23, 0); c.quadraticCurveTo(17, 6, 6, 7.5); c.closePath(); ink(c, '#c2bbb1');
+      for (const q of [-1, 1]) { el(c, 6, q * 8.5, 5.5, 5.5); ink(c, '#cfc8be', 2.2); dot(c, 6, q * 8.5, 2.8, '#eeb1ab'); }
+      dot(c, 14.5, -3.2, 1.6, LINE); dot(c, 14.5, 3.2, 1.6, LINE); dot(c, 23, 0, 2, '#e58e8e');
+    },
+    /* ヘビ: くねる長い体・だいだい色に黒のしま・三角の頭と赤い舌 */
+    snake(c, p) {
+      const pts = [], N = 12;
+      for (let i = 0; i <= N; i++) { const u = i / N, x = -34 + u * 50; pts.push([x, Math.sin(u * 7 - p * 0.9) * 8 * (1 - u * 0.75)]); }
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      const path = () => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); };
+      path(); c.lineWidth = 13.5; c.strokeStyle = LINE; c.stroke();
+      path(); c.lineWidth = 9; c.strokeStyle = '#e2703a'; c.stroke();
+      c.strokeStyle = LINE; c.lineWidth = 3.4;
+      for (let i = 1; i < N; i += 2) { const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * 4.2, ny = dx / l * 4.2; c.beginPath(); c.moveTo(a[0] + nx, a[1] + ny); c.lineTo(a[0] - nx, a[1] - ny); c.stroke(); }
+      const hx = pts[N][0], hy = pts[N][1];
+      c.strokeStyle = '#e23a3a'; c.lineWidth = 2; c.beginPath(); c.moveTo(hx + 8, hy); c.lineTo(hx + 14, hy); c.lineTo(hx + 18, hy - 3); c.moveTo(hx + 14, hy); c.lineTo(hx + 18, hy + 3); c.stroke();
+      c.beginPath(); c.moveTo(hx - 5, hy - 6.5); c.quadraticCurveTo(hx + 6, hy - 7, hx + 11, hy); c.quadraticCurveTo(hx + 6, hy + 7, hx - 5, hy + 6.5); c.closePath(); ink(c, '#f08a4e');
+      dot(c, hx + 3, hy - 3.4, 1.7, '#ffe14d'); dot(c, hx + 3, hy + 3.4, 1.7, '#ffe14d'); dot(c, hx + 3.4, hy - 3.4, 0.9, LINE); dot(c, hx + 3.4, hy + 3.4, 0.9, LINE);
+    },
+    /* オオタカのひな: 白っぽい綿毛の丸い体・短い羽・大きい目・小さい黄色のくちばし */
+    chick(c, p) {
+      const s = Math.sin(p * 1.5);
+      for (const q of [-1, 1]) { el(c, -3, q * (11 + s * 1.5 * q), 6.5, 3.6, q * (0.5 + s * 0.2)); ink(c, '#a9713d', 2); }
+      for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.3; el(c, -2 + Math.cos(a) * 9.5, Math.sin(a) * 8.5, 4.6, 4.6); ink(c, '#f5df8f', 2); }
+      el(c, -2, 0, 10.5, 9.5); c.fillStyle = '#f5df8f'; c.fill();
+      for (const [x, y] of [[-7, -3], [-3, 4], [-9, 3]]) dot(c, x, y, 1.6, '#c9a550');
+      el(c, 9, 0, 8, 7.5); ink(c, '#fbefc0');
+      c.beginPath(); c.moveTo(15, -2.6); c.lineTo(21, 0); c.lineTo(15, 2.6); c.closePath(); ink(c, '#f08a2e', 1.6);
+      dot(c, 10.5, -3.8, 2.4, LINE); dot(c, 10.5, 3.8, 2.4, LINE); dot(c, 11.2, -4.3, 0.8, '#fff'); dot(c, 11.2, 3.3, 0.8, '#fff');
+    },
+  };
+  const SIZE = { rabbit: 1.3, hawk: 1.35, bug: 1.05, mouse: 1.05, snake: 1.15, chick: 1.15 };
+  const ICON = { rabbit: [36, 1], hawk: [54, 4], bug: [30, -2], mouse: [34, 6], snake: [42, 2], chick: [27, -1] };   // 小さい絵の大きさと左右のずれ
+  const SHADOW = { rabbit: 20, hawk: 22, bug: 15, mouse: 15, snake: 24, chick: 14 };
+  function sprite(c, k, x, y, ang, p, scale) {
+    const z = SIZE[k] * (scale || 1);
+    c.save(); c.translate(x, y); c.rotate(ang); c.scale(z, z); DRAW[k](c, p); c.restore();
+  }
+  /* 画面の部品に使う小さい絵 */
+  const iconCache = {};
+  function icon(k, px) {
+    const key = k + px; if (iconCache[key]) return iconCache[key];
+    const cv = document.createElement('canvas'); cv.width = cv.height = px * 2; const c = cv.getContext('2d');
+    if (k === 'g') { c.scale(px * 2 / 50, px * 2 / 50); tile(c, 0, 0, 1); c.strokeStyle = LINE; c.lineWidth = 5; c.strokeRect(1, 1, 48, 48); }
+    else { const z = ICON[k]; c.translate(px, px); c.scale(px / z[0], px / z[0]); sprite(c, k, z[1], 0, 0, 0.6, 1); }
+    return (iconCache[key] = cv.toDataURL());
+  }
+
+  /* ---------- 地面・草・茂み ---------- */
+  let ground = null; const tiles = [];
+  function tile(c, x, y, v) {
+    c.fillStyle = C.grass; c.fillRect(x, y, 50, 50);
+    c.lineCap = 'round'; c.lineWidth = 3;
+    const sd = [[10, 14], [30, 10], [20, 28], [38, 30], [12, 38], [28, 42]];
+    sd.forEach(([a, b], i) => { const ox = ((v * 7 + i * 5) % 6) - 3, oy = ((v * 3 + i * 11) % 6) - 3; c.strokeStyle = i % 2 ? C.grassL : C.grassD; c.beginPath(); c.moveTo(x + a + ox, y + b + oy + 4); c.lineTo(x + a + ox - 2, y + b + oy - 3); c.moveTo(x + a + ox + 2, y + b + oy + 4); c.lineTo(x + a + ox + 4, y + b + oy - 2); c.stroke(); });
+  }
+  function prep() {
+    if (ground) return;
+    const g = document.createElement('canvas'); g.width = g.height = 256; const c = g.getContext('2d');
+    c.fillStyle = C.soil; c.fillRect(0, 0, 256, 256);
+    let s = 12345; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    for (let i = 0; i < 150; i++) { c.fillStyle = i % 3 ? C.soilD : '#9a8660'; c.globalAlpha = 0.55; c.beginPath(); c.ellipse(rnd() * 256, rnd() * 256, 2 + rnd() * 5, 1.5 + rnd() * 3, rnd() * 3, 0, TAU); c.fill(); }
+    ground = g;
+    for (let v = 0; v < 4; v++) { const t = document.createElement('canvas'); t.width = t.height = 100; const tc = t.getContext('2d'); tc.scale(2, 2); tile(tc, 0, 0, v); tiles.push(t); }
+  }
+  function bush(c, b) {
+    const n = 8; c.fillStyle = 'rgba(0,0,0,.22)'; el(c, b.x + 5, b.y + 8, b.r * 1.02, b.r * 0.95); c.fill();
+    for (let i = 0; i < n; i++) { const a = i / n * TAU + (b.x % 7), rr = b.r * 0.44; el(c, b.x + Math.cos(a) * b.r * 0.58, b.y + Math.sin(a) * b.r * 0.58, rr, rr); ink(c, i % 2 ? C.bush : C.bushD, 3); }
+    el(c, b.x, b.y, b.r * 0.62, b.r * 0.62); c.fillStyle = C.bush; c.fill();
+    for (let i = 0; i < 6; i++) { const a = i * 1.9 + (b.y % 5), d = b.r * (0.15 + (i % 3) * 0.2); el(c, b.x + Math.cos(a) * d - 4, b.y + Math.sin(a) * d - 5, b.r * 0.16, b.r * 0.12, a); c.fillStyle = C.bushL; c.fill(); }
+  }
+
+  /* ---------- 演出 ---------- */
+  const fx = []; let shakeUntil = 0, shakeAmp = 0;
+  function addFx(t, x, y, o) { if (fx.length > 260) fx.shift(); fx.push(Object.assign({ t, x, y, at: performance.now() }, o || {})); }
+  function shake(ms, amp) { shakeUntil = performance.now() + ms; shakeAmp = amp || 8; }
+  const LIFE = { leaf: 420, catch: 420, poof: 560, birth: 650, kid: 1100, grow: 1100, text: 1100 };
+  function drawFx(c, now) {
+    for (let i = fx.length - 1; i >= 0; i--) {
+      const f = fx[i], life = LIFE[f.t] || 500, u = (now - f.at) / life;
+      if (u >= 1) { fx.splice(i, 1); continue; }
+      c.save(); c.globalAlpha = 1 - u;
+      if (f.t === 'leaf') { for (let k = 0; k < 6; k++) { const a = k * 1.05 + f.at % 3, d = 8 + u * 30; el(c, f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, 5, 2.4, a); c.fillStyle = k % 2 ? C.grassL : C.grassD; c.fill(); } }
+      else if (f.t === 'catch') { c.strokeStyle = '#ff4b3a'; c.lineWidth = 6 * (1 - u) + 1; c.lineCap = 'round'; for (let k = 0; k < 9; k++) { const a = k * TAU / 9, d0 = 10 + u * 26, d1 = 22 + u * 52; c.beginPath(); c.moveTo(f.x + Math.cos(a) * d0, f.y + Math.sin(a) * d0); c.lineTo(f.x + Math.cos(a) * d1, f.y + Math.sin(a) * d1); c.stroke(); } dot(c, f.x, f.y, 20 * (1 - u), '#fff'); }
+      else if (f.t === 'poof') { for (let k = 0; k < 5; k++) { const a = k * 1.3, d = 6 + u * 26; dot(c, f.x + Math.cos(a) * d, f.y + Math.sin(a) * d - u * 14, 9 * (1 - u * 0.5), '#d8d2c4'); } }
+      else if (f.t === 'birth') { c.strokeStyle = '#ffe14d'; c.lineWidth = 4; c.beginPath(); c.arc(f.x, f.y, 10 + u * 46, 0, TAU); c.stroke(); for (let k = 0; k < 5; k++) { const a = k * TAU / 5 + u * 2, d = 16 + u * 40; star(c, f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, 6 * (1 - u) + 2, '#fff3a0'); } }
+      else if (f.t === 'kid') { for (let q = 0; q < 2; q++) { const uu = Math.max(0, u - q * 0.18); c.strokeStyle = '#ffe14d'; c.lineWidth = 9 * (1 - uu) + 2; c.beginPath(); c.arc(f.x, f.y, 24 + uu * 210, 0, TAU); c.stroke(); } for (let k = 0; k < 12; k++) { const a = k * TAU / 12, d = 30 + u * 190; star(c, f.x + Math.cos(a) * d, f.y + Math.sin(a) * d, 12 * (1 - u) + 3, k % 2 ? '#ffe14d' : '#fff'); } }
+      else if (f.t === 'grow') { c.strokeStyle = '#8fe0ff'; c.lineWidth = 8 * (1 - u) + 2; c.beginPath(); c.arc(f.x, f.y, 20 + u * 150, 0, TAU); c.stroke(); for (let k = 0; k < 10; k++) { const a = k * TAU / 10 + 0.3, d = 20 + u * 60; el(c, f.x + Math.cos(a) * d, f.y + Math.sin(a) * d - u * 70, 7, 3, a); c.fillStyle = k % 2 ? '#f6f1e2' : '#c08045'; c.fill(); } }
+      else if (f.t === 'text') { c.font = `900 ${f.size || 30}px sans-serif`; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = LINE; c.strokeText(f.s, f.x, f.y - 30 - u * 50); c.fillStyle = f.col || '#ffe14d'; c.fillText(f.s, f.x, f.y - 30 - u * 50); }
+      c.restore();
+    }
+  }
+  function star(c, x, y, r, fill) { c.beginPath(); for (let i = 0; i < 8; i++) { const a = i * TAU / 8, d = i % 2 ? r * 0.4 : r; c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); } c.closePath(); c.fillStyle = fill; c.fill(); }
+
+  /* ---------- 盤 ---------- */
+  const track = new Map();
+  /* view＝世界のどこを映すか。ents＝[{k,x,y,id,bush,me,safe,foe,food,pl}]。向きと歩きの位相は id ごとにここで持つ
+     foe＝自分の天敵（赤い輪）・food＝自分が食べる相手（白い点線の輪）・safe＝まだ捕まらない（水色の輪）・pl＝生徒（先生機で白い輪） */
+  function field(c, view, sx, sy, sw, sh, grass, bushes, ents, now, W, H, CELL, GX, GY, hooks) {
+    prep();
+    const k = sw / view.w, seen = new Set();
+    c.save(); c.beginPath(); c.rect(sx, sy, sw, sh); c.clip();
+    c.fillStyle = '#20281f'; c.fillRect(sx, sy, sw, sh);
+    let ox = 0, oy = 0; if (now < shakeUntil) { const a = shakeAmp * (shakeUntil - now) / 300; ox = (Math.random() - 0.5) * a; oy = (Math.random() - 0.5) * a; }
+    c.translate(sx - view.x * k + ox, sy - view.y * k + oy); c.scale(k, k);
+    c.fillStyle = c.createPattern(ground, 'repeat'); c.fillRect(0, 0, W, H);
+    c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 8; c.strokeRect(0, 0, W, H);
+    const x0 = Math.max(0, Math.floor(view.x / CELL)), x1 = Math.min(GX - 1, Math.floor((view.x + view.w) / CELL));
+    const y0 = Math.max(0, Math.floor(view.y / CELL)), y1 = Math.min(GY - 1, Math.floor((view.y + view.h) / CELL));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (grass[y * GX + x]) c.drawImage(tiles[(x * 3 + y * 5) & 3], x * CELL, y * CELL, CELL, CELL);
+    if (hooks && hooks.under) hooks.under(c, x0, x1, y0, y1);
+    for (const b of bushes) if (b.x + b.r * 1.3 > view.x && b.x - b.r * 1.3 < view.x + view.w && b.y + b.r * 1.3 > view.y && b.y - b.r * 1.3 < view.y + view.h) bush(c, b);
+    for (const a of ents) {
+      let t = track.get(a.id);
+      if (!t || t.k !== a.k) { t = { x: a.x, y: a.y, ang: t ? t.ang : Math.random() * TAU, ph: Math.random() * 6, k: a.k }; track.set(a.id, t); }
+      const dx = a.x - t.x, dy = a.y - t.y, d = Math.hypot(dx, dy);
+      if (d > 0.6 && d < 200) { let da = Math.atan2(dy, dx) - t.ang; while (da > Math.PI) da -= TAU; while (da < -Math.PI) da += TAU; t.ang += da * 0.3; t.ph += d * 0.16; }
+      t.x = a.x; t.y = a.y; t.seen = now; seen.add(a.id);
+      c.fillStyle = 'rgba(0,0,0,.22)'; el(c, a.x + 3, a.y + 6, SHADOW[a.k], SHADOW[a.k] * 0.55); c.fill();
+      if (a.me) { c.strokeStyle = '#ffe14d'; c.lineWidth = 5; c.setLineDash([14, 9]); c.lineDashOffset = -now / 40; c.beginPath(); c.arc(a.x, a.y, 44, 0, TAU); c.stroke(); c.setLineDash([]); }
+      else if (a.foe) { c.strokeStyle = 'rgba(255,70,50,.9)'; c.lineWidth = 3.5; c.beginPath(); c.arc(a.x, a.y, 34 + Math.sin(now / 130) * 2, 0, TAU); c.stroke(); }
+      else if (a.food && !a.bush) { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 2.5; c.setLineDash([6, 7]); c.beginPath(); c.arc(a.x, a.y, 26, 0, TAU); c.stroke(); c.setLineDash([]); }
+      else if (a.pl) { c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 4; c.beginPath(); c.arc(a.x, a.y, 30, 0, TAU); c.stroke(); }
+      if (a.safe) { c.strokeStyle = 'rgba(143,224,255,.9)'; c.lineWidth = 4; c.beginPath(); c.arc(a.x, a.y, 38, 0, TAU); c.stroke(); }
+      c.globalAlpha = a.bush ? 0.62 : 1;
+      sprite(c, a.k, a.x, a.y, t.ang, t.ph, 1);
+      c.globalAlpha = 1;
+    }
+    if (track.size > 700) for (const [id, t] of track) if (now - t.seen > 2000) track.delete(id);
+    drawFx(c, now);
+    if (hooks && hooks.over) hooks.over(c, x0, x1, y0, y1);
+    c.restore();
+  }
+
+  /* ---------- 種ごとの数の棒（白い縦線＝ねらいの数） ---------- */
+  const barState = {};
+  function bars(c, x, y, w, h, kinds, n, target, NAME) {
+    const rh = h / kinds.length, lab = 118, bw = w - lab - 44;
+    c.save(); c.fillStyle = 'rgba(12,18,14,.78)'; c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, 12); else c.rect(x, y, w, h); c.fill();
+    kinds.forEach((k, i) => {
+      const ty = y + i * rh, is = Math.min(rh - 6, 34), full = target[k] * 2, tv = Math.max(0, Math.min(1, n[k] / full));
+      barState[k] = barState[k] == null ? tv : barState[k] + (tv - barState[k]) * 0.2;
+      c.save(); c.translate(x + 8 + is / 2, ty + rh / 2); const z = ICON[k][0] * 2.1; c.scale(is / z, is / z); sprite(c, k, ICON[k][1], 0, 0, 0.6, 1); c.restore();
+      c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = 'bold 13px sans-serif'; c.fillText(NAME[k], x + 12 + is, ty + rh / 2);
+      const bx = x + lab, by = ty + rh / 2 - 8;
+      c.fillStyle = '#2b332c'; c.fillRect(bx, by, bw, 16);
+      c.fillStyle = col(k); c.fillRect(bx, by, bw * barState[k], 16);
+      c.strokeStyle = LINE; c.lineWidth = 2; c.strokeRect(bx, by, bw, 16);
+      c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.moveTo(bx + bw / 2, by - 4); c.lineTo(bx + bw / 2, by + 20); c.stroke();
+      c.fillStyle = '#fff'; c.textAlign = 'right'; c.font = '900 17px sans-serif'; c.fillText(n[k], x + w - 8, ty + rh / 2);
+    });
+    c.restore();
+  }
+
+  root.GFX = { field, bars, sprite, icon, col, fx: addFx, shake, clear() { fx.length = 0; track.clear(); } };
+})(typeof self !== 'undefined' ? self : this);
+</script>
+<script>
+'use strict';
+/* 生存圏 ソロ（仮題）仮の画面。ルールは src/sim.js、動物の絵は src/gfx.js。ここは入力・表示・進行だけ。
+   確認用: ?fast=4（早回し） ?days=3 ?ev=fire,flood,hunt（2日目からの出来事を決める） ?auto（頭が動かす） ?seed=5 */
+const Q = new URLSearchParams(location.search);
+const KINDS = SIM.KINDS;
+const NAME = { g: '草', bug: 'バッタ', mouse: 'ネズミ', rabbit: 'ウサギ', snake: 'ヘビ', chick: 'オオタカのひな', hawk: 'オオタカ' };
+const CAUSE = { eaten: '捕食された', starve: '餓死した', thirst: '渇きで死んだ', cold: '凍死した', sick: '病死した', fire: '焼死した', drown: '溺死した', shot: '撃たれた', mow: '草刈り機に巻きこまれた' };
+const CAUSE_S = { eaten: '捕食', starve: '餓死', thirst: '渇き', cold: '凍死', sick: '病死', fire: '焼死', drown: '溺死', shot: '銃', mow: '草刈り機' };
+const EVX = {
+  calm: '何も起きない。', rain: '草の戻りが早い。水場が満ちる。', drought: '水場が縮む。草が戻りにくい。', heat: '水分の減りが早い。茂みの中は減りにくい。',
+  fire: '火が草を伝って広がる。水場と草の無い所は燃えない。', flood: '水場があふれる。深い所では溺れる。', cold: '体力の減りが早い。ヘビとバッタは動きがにぶる。',
+  snow: '草が戻らない。動きが遅くなる。', disease: '同じ種の感染した個体に近づくとうつる。', hunt: 'ウサギ・ヘビ・オオタカがねらわれる。茂みの中は撃たれない。', mow: '草刈り機が通る。茂みの中は巻きこまれない。',
+};
+const FAST = +(Q.get('fast') || 1), AUTO = Q.has('auto');
+const app = document.getElementById('app'), $ = id => document.getElementById(id);
+const W = SIM.W, HH = SIM.H, CELL = SIM.CELL, GX = SIM.GX, GY = SIM.GY, TAU = Math.PI * 2;
+let SPT = SIM.DEF.sp;
+const foodOf = k => SPT[k].eats.map(x => x === 'grass' ? 'g' : x), foesOf = k => KINDS.filter(q => SPT[q].eats.indexOf(k) >= 0);
+function fitCanvas(cv, w, h) { const d = Math.min(2, window.devicePixelRatio || 1), pw = Math.round(w * d), ph = Math.round(h * d);
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
+  const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); return c; }
+function viewAt(x, y, sw, sh) { const vw = sw >= sh ? 1000 : 640, vh = vw * sh / sw; return { x: Math.max(0, Math.min(W - vw, x - vw / 2)), y: Math.max(0, Math.min(HH - vh, y - vh / 2)), w: vw, h: vh }; }
+function fmtT(s) { s = Math.round(s); return Math.floor(s / 60) + '分' + String(s % 60).padStart(2, '0') + '秒'; }
+function marksHTML(cl) { return `<div class="marks">${KINDS.map(k => `<img class="${cl[k] ? 'on' : ''}" src="${GFX.icon(k, 24)}">`).join('')}</div>`; }
+
+const G = {
+  phase: 'home', S: null, last: 0, acc: 0, keys: {}, stick: null, msg: '', msgUntil: 0, pauseUntil: 0, rl: null, vx: W / 2, vy: HH / 2, hudKey: '', aimMe: 0,
+  say(m, sec) { this.msg = m; this.msgUntil = performance.now() + (sec || 2) * 1000; },
+  start() {
+    const params = {}; if (Q.get('days')) params.days = +Q.get('days');
+    const evs = Q.get('ev') ? [null].concat(Q.get('ev').split(',')) : null;
+    GFX.clear();
+    const S = this.S = SIM.create({ seed: +(Q.get('seed') || 0) || (Date.now() & 0xfffff) + 1, players: ['me'], params, events: evs });
+    SPT = S.P.sp; if (AUTO) S.ai.me = true;
+    this.phase = 'play'; this.last = performance.now(); this.acc = 0; this.hudKey = ''; this.render();
+    const a = S.animalOf('me'); if (a) this.say('あなたは' + NAME[a.k], 2.5);
+  },
+  render() {
+    if (this.phase === 'home') {
+      const L = (k, t) => `<div class="rule"><img src="${GFX.icon(k, 36)}">${t}</div>`;
+      app.innerHTML = `<div class="center"><h1>生存圏</h1><div style="font-size:20px;letter-spacing:.3em">ソロ</div>
+        <div class="card">${L('rabbit', '食べ続けて子を残すと、その命はクリア。次は別の生物に生まれる。')}${L('snake', '1年は12日。季節が変わり、昼と夜が来る。')}${L('mouse', '水分が尽きる前に水場へ行く。')}${L('hawk', '毎朝、その日の出来事が決まる。')}</div>
+        <button id="go" class="go">開始</button><div class="note">キーボードの矢印か WASD、または画面をなぞって動く。</div></div>`;
+      $('go').onclick = () => this.start(); return;
+    }
+    if (this.phase === 'play') {
+      app.innerHTML = `<canvas id="cv"></canvas><div id="vig"></div>
+        <div id="env" class="pn"><b id="dy"></b><span id="clock"><i id="ck"></i></span><span id="tp"></span>　<span id="evn"></span></div>
+        <div id="diet" class="pn"></div>
+        <div id="kids" class="pn">子孫 <b id="kn">0</b><div id="mks"></div><div>血筋 <span id="ln">0</span> 匹</div></div>
+        <div id="msg"></div>
+        <div id="hud" class="pn"><div class="r"><img id="rico"><b id="who"></b><span id="tags"></span></div>
+          <div class="r" id="bars"><span>体力 <span class="bar"><i id="eb"></i></span></span><span>水分 <span class="bar"><i id="wb"></i></span></span></div><div class="r" id="rp"></div></div>
+        <div id="rl"><div class="d" id="rld"></div><div class="n" id="rln"></div><div class="x" id="rlx"></div></div>`;
+      return;
+    }
+    if (this.phase === 'result') {
+      const S = this.S, p = S.players.me, ds = Object.keys(p.deaths).sort((a, b) => p.deaths[b] - p.deaths[a]);
+      app.innerHTML = `<div class="center"><div style="font-size:20px">子孫</div><div class="hero">${p.kids}</div>${marksHTML(p.cleared)}
+        <div style="font-size:20px;font-weight:bold">年の終わりに生きている血筋　${S.lineAlive()} 匹</div>
+        <div class="row"><table><tr><th colspan="2">記録</th></tr><tr><td>命</td><td>${p.lives}</td></tr><tr><td>生きた時間</td><td>${fmtT(p.total)}</td></tr><tr><td>最長の命</td><td>${fmtT(p.best)}</td></tr><tr><td>食べた数</td><td>${p.ate}</td></tr></table>
+        <table><tr><th colspan="2">死因</th></tr>${ds.length ? ds.map(c => `<tr><td>${CAUSE_S[c]}</td><td>${p.deaths[c]}</td></tr>`).join('') : '<tr><td>なし</td></tr>'}</table>
+        <table><tr><th colspan="2">この年</th></tr>${S.evLog.map(e => `<tr><td>${SIM.SEASONS[e.season]} ${e.day + 1}日目</td><td>${SIM.EVENTS[e.id].name}</td></tr>`).join('')}</table></div>
+        <button id="go" class="go">次の年</button></div>`;
+      $('go').onclick = () => this.start();
+    }
+  },
+  events() {
+    const S = this.S, now = performance.now();
+    for (const e of S.events) {
+      if (e.e === 'catch') GFX.fx('catch', e.x, e.y);
+      else if (e.e === 'birth') GFX.fx('birth', e.x, e.y);
+      else if (e.e === 'die') GFX.fx('poof', e.x, e.y);
+      else if (e.e === 'grown') GFX.fx('grow', e.x, e.y);
+      else if (e.e === 'graze') GFX.fx('leaf', e.x, e.y);
+      else if (e.e === 'shot') { GFX.fx('catch', e.x, e.y); GFX.fx('text', e.x, e.y, { s: '銃声', size: 30, col: '#ff8c7c' }); }
+      else if (e.e === 'fire') GFX.fx('text', e.x, e.y, { s: '出火', size: 40, col: '#ff8c3a' });
+      else if (e.e === 'aim' && e.pid === 'me') { this.aimMe = now + 1600; this.say('ねらわれている', 1.4); }
+      else if (e.e === 'day') {
+        if (e.day > 0) { this.rl = { e, t0: now, k: e.k }; this.pauseUntil = now + (FAST > 1 ? 600 : 3000); }
+        else this.say('春 1日目', 2);
+      }
+      else if (e.pid === 'me') {
+        if (e.e === 'dead') { GFX.shake(350, 16); this.say(CAUSE[e.cause], 2.5); }
+        else if (e.e === 'born') this.say(NAME[e.k] + 'として生まれた', 1.8);
+        else if (e.e === 'clear') { GFX.fx('kid', e.x, e.y); GFX.fx('text', e.x, e.y, { s: '子孫 ' + e.n, size: 44 }); this.say('子を残した', 1.6); }
+        else if (e.e === 'grow') this.say('オオタカに成長した', 2.2);
+        else if (e.e === 'sick') this.say('感染した', 1.8);
+        else if (e.e === 'well') this.say('回復した', 1.5);
+      }
+    }
+    S.events.length = 0;
+  },
+  frame() {
+    if (this.phase !== 'play') return;
+    const cv = $('cv'); if (!cv) return;
+    const S = this.S, now = performance.now();
+    let dt = Math.min(0.25, (now - this.last) / 1000) * FAST; this.last = now;
+    // 入力
+    const K = this.keys; let dx = (K.ArrowRight || K.d ? 1 : 0) - (K.ArrowLeft || K.a ? 1 : 0), dy = (K.ArrowDown || K.s ? 1 : 0) - (K.ArrowUp || K.w ? 1 : 0);
+    if (this.stick) { const sx = this.stick.x - this.stick.x0, sy = this.stick.y - this.stick.y0, l = Math.hypot(sx, sy); if (l > 8) { dx = sx / l; dy = sy / l; } }
+    S.input('me', dx, dy);
+    // 進める（朝の出来事の表示の間は止める）
+    if (now >= this.pauseUntil) { this.acc += dt; while (this.acc >= 0.05 && !S.over) { S.step(0.05); this.acc -= 0.05; this.events(); if (performance.now() < this.pauseUntil) { this.acc = 0; break; } } }
+    if (S.over) { this.phase = 'result'; this.render(); return; }
+    this.draw(now);
+  },
+  draw(now) {
+    const S = this.S, E = S.env, sw = innerWidth, sh = innerHeight, c = fitCanvas($('cv'), sw, sh);
+    const me = S.animalOf('me'), p = S.players.me;
+    if (me) { this.vx = me.x; this.vy = me.y; }
+    const view = viewAt(this.vx, this.vy, sw, sh), k = sw / view.w;
+    const food = me ? S.preyOf[me.k] : [], foes = me ? S.predOf[me.k] : [];
+    const ents = [];
+    for (const a of S.animals) { if (!a.alive || a.x < view.x - 80 || a.x > view.x + view.w + 80 || a.y < view.y - 80 || a.y > view.y + view.h + 80) continue;
+      ents.push({ k: a.k, x: a.x, y: a.y, id: a.id, bush: a.bush || a.dorm, me: a === me, safe: a.safe > 0, foe: foes.indexOf(a.k) >= 0, food: food.indexOf(a.k) >= 0, sick: a.sick > 0, dorm: a.dorm }); }
+    const hooks = {
+      under: (c, x0, x1, y0, y1) => {
+        for (const b of S.ponds) { c.fillStyle = '#6a5a3c'; c.beginPath(); c.arc(b.x, b.y, b.r0 + 8, 0, TAU); c.fill();
+          if (b.lv >= 0.08) { c.fillStyle = '#2f6fb5'; c.beginPath(); c.arc(b.x, b.y, b.r, 0, TAU); c.fill(); c.strokeStyle = '#8fd0ff'; c.lineWidth = 5; c.stroke();
+            if (S.ev.id === 'flood' && b.lv > 1.25) { c.fillStyle = '#1c4a86'; c.beginPath(); c.arc(b.x, b.y, Math.max(0, b.r - 35), 0, TAU); c.fill(); } } }
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * GX + x;
+          if (S.fire[i] > 0) { c.fillStyle = (Math.floor(now / 90) + x + y) % 2 ? '#ff6a1f' : '#ffc23a'; c.fillRect(x * CELL, y * CELL, CELL, CELL); c.fillStyle = '#fff2a8'; c.beginPath(); c.moveTo(x * CELL + 10, y * CELL + 44); c.lineTo(x * CELL + 25, y * CELL + 6 + (now / 40 + x * 7) % 12); c.lineTo(x * CELL + 40, y * CELL + 44); c.fill(); }
+          else if (S.ash[i] > 0 && !S.block[i]) { c.fillStyle = 'rgba(30,26,22,.5)'; c.fillRect(x * CELL, y * CELL, CELL, CELL); } }
+      },
+      over: c => {
+        for (const e of ents) { if (e.sick) { c.strokeStyle = '#c66bff'; c.lineWidth = 4; c.setLineDash([5, 5]); c.beginPath(); c.arc(e.x, e.y, 24, 0, TAU); c.stroke(); c.setLineDash([]); }
+          if (e.dorm) { c.font = 'bold 20px sans-serif'; c.fillStyle = '#fff'; c.fillText('zz', e.x + 12, e.y - 16); } }
+        for (const h of S.humans) {
+          if (h.type === 'hunter') { if (h.aim) { const t = S.animals.find(a => a.id === h.aim); if (t) { c.strokeStyle = 'rgba(255,60,40,.9)'; c.lineWidth = 3; c.setLineDash([10, 8]); c.beginPath(); c.moveTo(h.x, h.y); c.lineTo(t.x, t.y); c.stroke(); c.setLineDash([]); } }
+            c.fillStyle = '#d8452e'; c.strokeStyle = '#2a2018'; c.lineWidth = 3; c.beginPath(); c.arc(h.x, h.y, 17, 0, TAU); c.fill(); c.stroke(); c.fillStyle = '#2a2018'; c.fillRect(h.x - 3, h.y - 30, 6, 26); }
+          else { c.fillStyle = '#c9c2b2'; c.strokeStyle = '#2a2018'; c.lineWidth = 3; c.fillRect(h.x - 34, h.y - 34, 68, 68); c.strokeRect(h.x - 34, h.y - 34, 68, 68); c.fillStyle = '#d8452e'; c.fillRect(h.x - 12, h.y - 12, 24, 24); }
+          c.font = 'bold 18px sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#1a1410'; const nm = h.type === 'hunter' ? '狩人' : '草刈り機'; c.strokeText(nm, h.x, h.y - 40); c.fillStyle = '#fff'; c.fillText(nm, h.x, h.y - 40);
+        }
+        if (E.snow) { c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(view.x, view.y, view.w, view.h); }
+      },
+    };
+    GFX.field(c, view, 0, 0, sw, sh, S.grass, S.bushes, ents, now, W, HH, CELL, GX, GY, hooks);
+    // 夜: 自分のまわりだけ見える
+    if (E.light < 1) { const dark = (1 - E.light) * 0.86, sp = SPT[(me || {}).k || p.kind || 'mouse'], r = (130 + 520 * sp.night) * k, px = (this.vx - view.x) * k, py = (this.vy - view.y) * k;
+      const g = c.createRadialGradient(px, py, r * 0.45, px, py, r); g.addColorStop(0, 'rgba(6,10,34,' + dark * 0.25 + ')'); g.addColorStop(1, 'rgba(6,10,34,' + dark + ')'); c.fillStyle = g; c.fillRect(0, 0, sw, sh); }
+    // 水場の向き（水分が半分を切ったら）
+    if (me && me.w < 50) { let bp = null, bd = 1e9; for (const b of S.ponds) { if (b.lv < 0.08) continue; const d = Math.hypot(b.x - me.x, b.y - me.y) - b.r; if (d < bd) { bd = d; bp = b; } }
+      if (bp && bd > 160) { const ang = Math.atan2(bp.y - me.y, bp.x - me.x), px = (me.x - view.x) * k + Math.cos(ang) * 90, py = (me.y - view.y) * k + Math.sin(ang) * 90;
+        c.save(); c.translate(px, py); c.rotate(ang); c.fillStyle = '#5ab4ff'; c.strokeStyle = '#0c1a2a'; c.lineWidth = 3; c.beginPath(); c.moveTo(18, 0); c.lineTo(-10, -12); c.lineTo(-10, 12); c.closePath(); c.fill(); c.stroke(); c.restore(); } }
+    if (this.stick) { c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 3; c.beginPath(); c.arc(this.stick.x0, this.stick.y0, 44, 0, TAU); c.stroke(); c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(this.stick.x, this.stick.y, 18, 0, TAU); c.fill(); }
+    this.hud(now, me, p);
+  },
+  hud(now, me, p) {
+    const S = this.S, E = S.env;
+    $('dy').textContent = SIM.SEASONS[E.season] + ' ' + (E.day + 1) + '日目　' + (E.light >= 0.7 ? '昼' : E.light <= 0.3 ? '夜' : E.f < 0.5 ? '朝' : '夕');
+    $('ck').style.left = (E.f * 100) + '%';
+    $('tp').textContent = '気温 ' + Math.round(E.temp) + '℃';
+    $('evn').textContent = S.ev.id === 'calm' ? '' : SIM.EVENTS[S.ev.id].name + (S.ev.k ? '（' + NAME[S.ev.k] + '）' : '');
+    $('msg').textContent = now < this.msgUntil ? this.msg : '';
+    $('vig').className = me && me.e < 25 ? 'low' : me && me.w < 22 ? 'dry' : '';
+    // 朝の出来事
+    const rl = $('rl');
+    if (this.rl && now < this.pauseUntil) {
+      rl.style.display = 'flex'; const e = this.rl.e, u = Math.max(0, now - this.rl.t0), ids = Object.keys(SIM.EVENTS), spin = u < 1100;
+      $('rld').textContent = SIM.SEASONS[e.season] + ' ' + (e.day + 1) + '日目';
+      $('rln').textContent = SIM.EVENTS[spin ? ids[Math.floor(u / 85) % ids.length] : e.id].name;
+      $('rlx').textContent = spin ? '' : (e.id === 'disease' && e.k ? NAME[e.k] + 'に感染が広がる。' : '') + EVX[e.id];
+    } else if (rl.style.display !== 'none') rl.style.display = 'none';
+    let who, rp = '', diet = '', tags = '';
+    if (!me) who = '次の命まで ' + Math.max(0, Math.ceil(p.nextAt - S.t));
+    else {
+      const sp = SPT[me.k], need = sp.grow ? sp.growN : sp.reproN; let pp = '';
+      for (let i = 0; i < need; i++) pp += `<i class="pip${i < me.m ? ' on' : ''}"></i>`;
+      who = NAME[me.k]; rp = `<span>${sp.grow ? '成長まで' : '子まで'}</span><span>${pp}</span>`;
+      const T = (t, col) => `<span class="tag" style="background:${col}">${t}</span>`;
+      if (me.e > sp.full) tags += T('満腹', '#7a6a10'); if (me.sick > 0) tags += T('感染', '#7a3aa8'); if (me.dorm) tags += T('冬眠', '#3a5a7a'); else if (sp.ecto && E.ecto < 0.75) tags += T('寒くて遅い', '#3a5a7a');
+      if (me.dr) tags += T('給水', '#2f6fb5'); if (me.bush) tags += T('茂み', '#2f6b34'); if (sp.roost && E.night) tags += T('夜', '#1b2550'); if (now < this.aimMe) tags += T('照準', '#a82a1a');
+      const foes = foesOf(me.k);
+      diet = `<div class="dr"><span>食べる</span>${foodOf(me.k).map(q => `<img src="${GFX.icon(q, 30)}">`).join('')}</div><div class="dr foe"><span>天敵</span>${foes.length ? foes.map(q => `<img src="${GFX.icon(q, 30)}">`).join('') : 'なし'}</div>`;
+    }
+    const line = S.lineAlive(), key = [who, rp, tags, p.kids, Object.keys(p.cleared).join(), line].join('|');
+    if (key !== this.hudKey) {
+      this.hudKey = key; $('who').textContent = who; $('rp').innerHTML = rp; $('tags').innerHTML = tags; $('bars').style.display = me ? '' : 'none';
+      $('kn').textContent = p.kids; $('mks').innerHTML = marksHTML(p.cleared); $('ln').textContent = line;
+      $('rico').src = GFX.icon((me || {}).k || p.kind || 'rabbit', 34); $('rico').style.opacity = me ? 1 : 0.35;
+      $('diet').innerHTML = diet; $('diet').style.display = me ? '' : 'none';
+    }
+    if (me) { $('eb').style.width = Math.max(0, me.e) + '%'; $('eb').style.background = me.e < 25 ? '#ff5a47' : '#8fe05a'; $('wb').style.width = Math.max(0, me.w) + '%'; }
+  },
+};
+addEventListener('keydown', e => { G.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true; if (G.phase === 'play' && e.key.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keyup', e => { G.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
+addEventListener('blur', () => { G.keys = {}; G.stick = null; });
+addEventListener('pointerdown', e => { if (G.phase === 'play' && e.pointerType !== 'mouse') G.stick = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; });
+addEventListener('pointermove', e => { const s = G.stick; if (s && s.id === e.pointerId) { s.x = e.clientX; s.y = e.clientY; const dx = s.x - s.x0, dy = s.y - s.y0, l = Math.hypot(dx, dy); if (l > 60) { s.x0 = s.x - dx / l * 60; s.y0 = s.y - dy / l * 60; } } });
+const up = e => { if (G.stick && G.stick.id === e.pointerId) G.stick = null; };
+addEventListener('pointerup', up); addEventListener('pointercancel', up);
+G.render();
+if (Q.has('go')) G.start();
+(function loop() { try { G.frame(); } catch (e) { console.error(e); } requestAnimationFrame(loop); })();
+</script>
+</body></html>

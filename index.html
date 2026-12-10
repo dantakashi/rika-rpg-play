@@ -274,6 +274,7 @@
     {key:'sengoku', label:'偉人トレーナー',  icon:'🗾', cls:'ic-sengoku', href:'sengoku/index.html',    cat:'social', beta:true},
     {key:'rika',  label:'理科RPG',        icon:'🧪', cls:'ic-rika',  href:RIKA,                      cat:'science'},
     {key:'rika3', label:'理科RPG3',       icon:'⛏️', cls:'ic-rika',  href:'rika3/index.html',        cat:'science', beta:true},  // 2026-09-30 掲載（実体は C:/dev/rika3 の配る版を rika3/ に置く）。理科RPG2 は同じ日に公開停止
+    {key:'seizonken', label:'生存圏', icon:'🦅', cls:'ic-rika', href:'seizonken/index.html', cat:'science', beta:true},  // 2026-12-11 掲載。食物網の6種で1年（12日）を生きる1人用。水場・気温・昼夜・毎朝の出来事。実体は C:/dev/class-live/seizonken-solo/dist/index.html
     {key:'quizbattle', label:'あてっこ対戦', icon:'🃏', cls:'ic-quiz', href:'quizbattle/index.html',  cat:'other'},  // 全教科105題材の対面カードバトル（2026-09-02 掲載・実体は rika2/apps/quizbattle/dist）
     {key:'testprep', label:'テスト対策', icon:'📝', cls:'ic-test', href:'test-taisaku/index.html', cat:'gachi'},  // 2026-11-12 掲載。定期テスト対策（固定テスト・ランダムテスト）。実体は C:/dev/_lib/teiki-test/2026-11/gen_quiz.py
     {key:'tentaiugoki', label:'天体の動き', icon:'🪐', cls:'ic-test', href:'tentai-ugoki/index.html', cat:'gachi'},  // 2026-11-27 掲載。中3 天体の動くスライド15場面（授業の提示用）。実体は C:/dev/tentai-slides/index.html
@@ -540,6 +541,12 @@
   // ★運用ルール: ポータルやゲームを更新して生徒に配信したら、必ず UPDATES の
   //   先頭に1件追加すること（date=配信日 / title / body=やさしい言葉の箇条書き）。
   var UPDATES = [
+    { date:'2026-12-11', title:'理科に「生存圏」ができた（β版）', body:[
+      '「<b>理科</b>」の枠に、<b>生存圏</b>を置いた。バッタ・ネズミ・ウサギ・ヘビ・オオタカになって、食べて、生きのびて、子を残す1人用のゲーム。',
+      '1年は<b>12日</b>（1回 約12分）。季節が変わり、昼と夜が来る。水分が尽きる前に水場へ行く。',
+      '毎朝、その日の出来事が決まる。山火事・大雨・干ばつ・感染症・狩猟など。',
+      '作りかけの版。絵と音はこれから。'
+    ] },
     { date:'2026-12-04', title:'回路演習ができた（中2 理科・オームの法則）', body:[
       '「<b>ガチ（テスト対策）</b>」の枠に、<b>回路演習</b>を置いた。直列回路・並列回路・グラフの計算を解くところ。',
       '<b>10問で100点</b>。答えは数を打ちこむ。答えたら、解き方と確かめの図が出る。',
