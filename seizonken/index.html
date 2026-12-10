@@ -53,8 +53,7 @@ td,th{padding:4px 12px;text-align:left}
 th{background:#263328;color:var(--acc)}
 .hero{font-size:clamp(70px,18vw,120px);font-weight:900;color:var(--acc);line-height:1;text-shadow:0 6px 0 #6b5206}
 .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
-</style><script src="../classlock.js"></script>
-</head><body>
+</style></head><body>
 <div id="app"></div>
 <script>/* 生存圏 ソロ（仮題）ルールの芯。画面を知らない。node でもブラウザでも同じものが動く。
    土台は生存圏 v1（../seizonken/src/sim.js）。1人用にして、水場・気温・昼夜・季節・日ごとの出来事（災害・感染症・人間）を足した。
@@ -113,12 +112,13 @@ th{background:#263328;color:var(--acc)}
     humanFear: 230,
     clearWait: 1.5, deadWait: 3, safe: 2.5, reach: 30,
     lowAt: 0.6, immEvery: 1.0, breedBelow: 1.3, crowdAt: 1.5, crowdDrain: 2, prefer: 0.6, kidCap: 2,
+    huntPlayer: 0.5,      // CPU の捕食する側は、見える距離のこの倍より近くにプレイヤーがいたら向かう
     /* v1 の表に足したもの: wd＝水分の減りの倍率／night＝夜に見える距離の倍率／roost＝夜は休む／ecto＝変温／
        shot＝狩猟でねらわれる／mow＝草刈り機に巻きこまれる／fly＝水の上を飛ぶ／swim＝おぼれない */
     sp: {
-      bug:    { eats: ['grass'], speed: 140, drain: 1.6, gain: 10, eatCd: 0.8, full: 88, reproN: 11, cpuN: 9, born: 62, target: 72, hide: true, sight: 170, wd: 0.5, night: 0.6, ecto: true, mow: true },
-      mouse:  { eats: ['grass'], speed: 152, drain: 1.9, gain: 10, eatCd: 0.8, full: 88, reproN: 12, cpuN: 10, born: 62, target: 56, hide: true, sight: 190, wd: 0.8, night: 1, mow: true },
-      rabbit: { eats: ['grass'], speed: 165, drain: 2.2, gain: 9, eatCd: 0.8, full: 89, reproN: 14, cpuN: 12, born: 62, target: 56, hide: true, sight: 220, wd: 1, night: 0.7, shot: true, mow: true },
+      bug:    { eats: ['grass'], speed: 140, drain: 1.6, gain: 10, eatCd: 0.8, full: 88, reproN: 11, cpuN: 9, born: 62, target: 120, hide: true, sight: 170, wd: 0.5, night: 0.6, ecto: true, mow: true },
+      mouse:  { eats: ['grass'], speed: 152, drain: 1.9, gain: 10, eatCd: 0.8, full: 88, reproN: 12, cpuN: 10, born: 62, target: 50, hide: true, sight: 190, wd: 0.8, night: 1, mow: true },
+      rabbit: { eats: ['grass'], speed: 165, drain: 2.2, gain: 9, eatCd: 0.8, full: 89, reproN: 14, cpuN: 12, born: 62, target: 26, hide: true, sight: 220, wd: 1, night: 0.7, shot: true, mow: true },
       snake:  { eats: ['mouse', 'bug', 'chick'], speed: 166, drain: 1.4, gain: 45, eatCd: 4, full: 85, cpuFull: 60, reproN: 4, cpuN: 5, born: 72, target: 16, bushSlow: 0.5, sight: 380, fear: 300, wd: 0.5, night: 0.9, ecto: true, shot: true, mow: true, swim: true },
       chick:  { eats: ['bug', 'mouse'], speed: 150, drain: 2.0, gain: 42, eatCd: 3.5, full: 85, cpuFull: 60, growN: 3, grow: 'hawk', born: 72, target: 10, hide: true, sight: 360, fear: 150, wd: 0.9, night: 0.4, roost: true, mow: true },
       hawk:   { eats: ['rabbit', 'mouse', 'snake'], speed: 180, drain: 2.7, gain: 45, eatCd: 4, full: 85, cpuFull: 60, reproN: 5, cpuN: 5, child: 'chick', born: 75, target: 10, bushSlow: 0.5, sight: 420, wd: 0.9, night: 0.25, roost: true, shot: true, fly: true },
@@ -425,6 +425,12 @@ th{background:#263328;color:var(--acc)}
         if (g) { const dx = g[0] - a.x, dy = g[1] - a.y, l = Math.hypot(dx, dy); return l < 4 ? [0, 0] : [dx / l, dy / l]; }
         return wander(a, dt);
       }
+      // プレイヤーが見える所にいたら、満腹でなければ向かう（ふだんの CPU は cpuFull まで減らないと狩らない）
+      if (a.pid == null && a.cd <= 0.3 && a.e <= sp.full) {
+        const r = sp.sight * nightK * P.huntPlayer; let pb = null, pd = r * r;
+        for (const qk of preyOf[a.k]) for (const b of S.by[qk]) { if (b.pid == null || !canEat(a, b)) continue; const d = (b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y); if (d < pd) { pd = d; pb = b; } }
+        if (pb) return toward(a, pb.x, pb.y);
+      }
       if (a.cd > 0.3 || a.e > (a.pid == null ? sp.cpuFull || sp.full : sp.full)) return wander(a, dt);
       a.tgT = (a.tgT || 0) - dt;
       let pr = null;
@@ -565,14 +571,15 @@ th{background:#263328;color:var(--acc)}
       for (const a of S.animals) {
         if (!a.alive || a.cd > 0) continue;
         const sp = SP[a.k], ai = isAI(a);
-        if (a.e > (a.pid == null && sp.cpuFull ? sp.cpuFull : sp.full)) continue;
+        if (a.e > sp.full) continue;
+        const onlyPl = a.pid == null && sp.cpuFull && a.e > sp.cpuFull;   // CPU は cpuFull より上では、プレイヤーだけ食べる
         if (ai && sp.roost && E.night) continue;
         if (herb[a.k]) {
           const i = Math.floor(a.y / CELL) * GX + Math.floor(a.x / CELL);
           if (G[i]) { G[i] = 0; S.n.g--; a.e = Math.min(100, a.e + sp.gain * (E.snow ? P.snowGain : 1)); a.w = Math.min(100, a.w + P.wGrass); a.m++; a.cd = sp.eatCd; if (a.pid != null) { S.players[a.pid].ate++; S.events.push({ e: 'graze', pid: a.pid, x: a.x, y: a.y }); } }
         } else {
           let best = null, bd = P.reach * P.reach;
-          for (const qk of preyOf[a.k]) for (const b of S.by[qk]) { if (!canEat(a, b)) continue; const d = (b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y); if (d < bd) { bd = d; best = b; } }
+          for (const qk of preyOf[a.k]) for (const b of S.by[qk]) { if (!canEat(a, b) || (onlyPl && b.pid == null)) continue; const d = (b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y); if (d < bd) { bd = d; best = b; } }
           if (best) eat(a, best);
         }
       }
@@ -695,20 +702,18 @@ th{background:#263328;color:var(--acc)}
       for (const q of [-1, 1]) { el(c, 6, q * 8.5, 5.5, 5.5); ink(c, '#cfc8be', 2.2); dot(c, 6, q * 8.5, 2.8, '#eeb1ab'); }
       dot(c, 14.5, -3.2, 1.6, LINE); dot(c, 14.5, 3.2, 1.6, LINE); dot(c, 23, 0, 2, '#e58e8e');
     },
-    /* ヘビ: くねる長い体・だいだい色に黒のしま・三角の頭と赤い舌 */
+    /* ヘビ: 尾が細く胴が太く首がくびれる体・黄土色に こげ茶の斑・幅の広い頭・縦長のひとみ・赤い舌 */
     snake(c, p) {
-      const pts = [], N = 12;
-      for (let i = 0; i <= N; i++) { const u = i / N, x = -34 + u * 50; pts.push([x, Math.sin(u * 7 - p * 0.9) * 8 * (1 - u * 0.75)]); }
-      c.lineCap = 'round'; c.lineJoin = 'round';
-      const path = () => { c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); };
-      path(); c.lineWidth = 13.5; c.strokeStyle = LINE; c.stroke();
-      path(); c.lineWidth = 9; c.strokeStyle = '#e2703a'; c.stroke();
-      c.strokeStyle = LINE; c.lineWidth = 3.4;
-      for (let i = 1; i < N; i += 2) { const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * 4.2, ny = dx / l * 4.2; c.beginPath(); c.moveTo(a[0] + nx, a[1] + ny); c.lineTo(a[0] - nx, a[1] - ny); c.stroke(); }
-      const hx = pts[N][0], hy = pts[N][1];
-      c.strokeStyle = '#e23a3a'; c.lineWidth = 2; c.beginPath(); c.moveTo(hx + 8, hy); c.lineTo(hx + 14, hy); c.lineTo(hx + 18, hy - 3); c.moveTo(hx + 14, hy); c.lineTo(hx + 18, hy + 3); c.stroke();
-      c.beginPath(); c.moveTo(hx - 5, hy - 6.5); c.quadraticCurveTo(hx + 6, hy - 7, hx + 11, hy); c.quadraticCurveTo(hx + 6, hy + 7, hx - 5, hy + 6.5); c.closePath(); ink(c, '#f08a4e');
-      dot(c, hx + 3, hy - 3.4, 1.7, '#ffe14d'); dot(c, hx + 3, hy + 3.4, 1.7, '#ffe14d'); dot(c, hx + 3.4, hy - 3.4, 0.9, LINE); dot(c, hx + 3.4, hy + 3.4, 0.9, LINE);
+      const N = 26, pts = [];
+      for (let i = 0; i <= N; i++) { const u = i / N; pts.push([-46 + u * 60, Math.sin(u * 8.5 - p * 0.9) * 11 * (1 - u * 0.8), 1.3 + 6.6 * Math.sin(Math.PI * Math.min(1, u * 0.9 + 0.02))]); }
+      c.fillStyle = LINE; for (const q of pts) { c.beginPath(); c.arc(q[0], q[1], q[2] + 2.3, 0, TAU); c.fill(); }
+      c.fillStyle = '#cfa24a'; for (const q of pts) { c.beginPath(); c.arc(q[0], q[1], q[2], 0, TAU); c.fill(); }
+      c.fillStyle = '#5b3a1c'; for (let i = 3; i < N - 1; i += 3) { const q = pts[i]; el(c, q[0], q[1], q[2] * 0.78, q[2] * 0.62); c.fill(); }
+      const hx = pts[N][0] + 4, hy = pts[N][1];
+      c.strokeStyle = '#e23a3a'; c.lineWidth = 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(hx + 10, hy); c.lineTo(hx + 17, hy); c.lineTo(hx + 21, hy - 3); c.moveTo(hx + 17, hy); c.lineTo(hx + 21, hy + 3); c.stroke();
+      c.beginPath(); c.moveTo(hx - 7, hy - 3.5); c.quadraticCurveTo(hx - 5, hy - 10, hx + 2, hy - 8); c.quadraticCurveTo(hx + 10, hy - 5, hx + 12, hy); c.quadraticCurveTo(hx + 10, hy + 5, hx + 2, hy + 8); c.quadraticCurveTo(hx - 5, hy + 10, hx - 7, hy + 3.5); c.closePath(); ink(c, '#dbb45c');
+      el(c, hx - 1, hy, 4, 2.2); c.fillStyle = '#5b3a1c'; c.fill();
+      for (const q of [-1, 1]) { dot(c, hx + 5, hy + q * 4.6, 2.3, '#ffe14d'); el(c, hx + 5, hy + q * 4.6, 0.8, 2.1); c.fillStyle = LINE; c.fill(); }
     },
     /* オオタカのひな: 白っぽい綿毛の丸い体・短い羽・大きい目・小さい黄色のくちばし */
     chick(c, p) {
@@ -723,7 +728,7 @@ th{background:#263328;color:var(--acc)}
     },
   };
   const SIZE = { rabbit: 1.3, hawk: 1.35, bug: 1.05, mouse: 1.05, snake: 1.15, chick: 1.15 };
-  const ICON = { rabbit: [36, 1], hawk: [54, 4], bug: [30, -2], mouse: [34, 6], snake: [42, 2], chick: [27, -1] };   // 小さい絵の大きさと左右のずれ
+  const ICON = { rabbit: [36, 1], hawk: [54, 4], bug: [30, -2], mouse: [34, 6], snake: [48, 12], chick: [27, -1] };   // 小さい絵の大きさと左右のずれ
   const SHADOW = { rabbit: 20, hawk: 22, bug: 15, mouse: 15, snake: 24, chick: 14 };
   function sprite(c, k, x, y, ang, p, scale) {
     const z = SIZE[k] * (scale || 1);
