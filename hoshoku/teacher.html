@@ -1,5 +1,17 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ja"><head><!--issei-gate--><style>html.tlock body{visibility:hidden!important}#tgate{visibility:visible;position:fixed;inset:0;z-index:2147483647;background:#f6f1e7;color:#22313f;display:flex;align-items:center;justify-content:center;font-family:"BIZ UDPGothic","Yu Gothic","Meiryo",sans-serif;font-size:20px;line-height:1.7}
+#tgate form{width:min(92vw,460px);background:#fffdf8;border:2.5px solid #22313f;border-radius:20px;padding:26px 24px;text-align:center}#tgate h1{font-size:1.4em;margin:0 0 .6em}
+#tgate input{font:inherit;width:100%;padding:.5em;text-align:center;border:2px solid #22313f;border-radius:12px;background:#fff;color:#22313f}#tgate button{font:inherit;font-weight:bold;margin-top:.7em;width:100%;padding:.55em;border-radius:12px;border:2px solid #a53521;background:#c8452f;color:#fff;cursor:pointer}
+#tgate p{font-size:.85em;margin:.9em 0 0;color:#5b6875}#tgate .e{color:#c8452f;font-weight:bold;min-height:1.7em;margin:.3em 0 0}#tgate a{color:inherit}</style>
+<script>(function(){var H='fbbb0aae02e03d57f924319b989aab6fe426fc3afb46fa0a2928a4e1c6d65a27',K='issei-t';try{if(localStorage.getItem(K)===H)return;}catch(e){}
+var D=document,R=D.documentElement;R.classList.add('tlock');var on=true;
+['keydown','keyup','keypress'].forEach(function(t){window.addEventListener(t,function(e){if(on&&!(e.target&&e.target.closest&&e.target.closest('#tgate')))e.stopImmediatePropagation();},true);});
+function hex(b){return Array.prototype.map.call(new Uint8Array(b),function(x){return('0'+x.toString(16)).slice(-2);}).join('');}
+D.addEventListener('DOMContentLoaded',function(){var g=D.createElement('div');g.id='tgate';
+g.innerHTML='<form><h1>先生用のページです</h1><input type="password" autocomplete="off" aria-label="パスワード" placeholder="パスワード"><button>開く</button><div class="e"></div><p>パスワードを知りたい場合は、メールをください。<br><a href="mailto:246020@ykg.ed.jp">246020@ykg.ed.jp</a></p></form>';
+D.body.appendChild(g);var i=g.querySelector('input'),er=g.querySelector('.e');i.focus();
+g.querySelector('form').addEventListener('submit',function(ev){ev.preventDefault();if(!(window.crypto&&crypto.subtle)){er.textContent='このブラウザでは開けません。';return;}
+var v=i.value.normalize('NFKC').trim().toLowerCase();crypto.subtle.digest('SHA-256',new TextEncoder().encode('issei|'+v)).then(function(b){if(hex(b)===H){try{localStorage.setItem(K,H);}catch(e){}on=false;R.classList.remove('tlock');g.remove();}else{er.textContent='パスワードがちがいます。';i.select();}});});});})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>捕食圏</title>
 <style>
 :root{--bg:#18211b;--panel:#101812;--ink:#f3efe2;--acc:#ffd23a;--grn:#8fe05a}
